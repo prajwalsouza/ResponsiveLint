@@ -1,6 +1,6 @@
 {
   "name": "responsivelint",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Layout linter that checks every width and every state of a web UI against itself: overlapping text, overflow, squashed labels, hidden controls.",
   "author": "Prajwal DSouza",
   "license": "MIT",

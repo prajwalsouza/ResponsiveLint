@@ -12,7 +12,7 @@
 
 ## Run a check
 
-- Use Node.js 20 or newer. Install Chromium with `npx playwright install chromium` if the command cannot find it. For ResponsiveLint 0.1.0 run via `npx` alone, use `npx --yes --package=playwright@1.59.1 playwright install chromium` to match its browser version.
+- Use Node.js 20 or newer. Install Chromium with `npx playwright install chromium` if the command cannot find it. For ResponsiveLint 0.2.0 run via `npx` alone, use `npx --yes --package=playwright@1.59.1 playwright install chromium` to match its browser version.
 - Start the site's dev server and run `npx responsivelint http://localhost:5173 --json report.json`.
 - A built site folder also works, for example `npx responsivelint ./dist --html report.html`.
 - Normal mode checks 320 to 1920 px in 48 px steps and up to eight extra states. Aggressive mode uses 24 px steps and up to 20 extra states. Quick mode checks four widths and the starting state only. Set `--step 1` to check every whole-pixel width in the selected range.
@@ -20,12 +20,19 @@
 - Exit code `0` means no findings met the failure threshold. Code `1` means the run found errors, or warnings under `--strict`. Code `2` means the command failed or received an unknown option.
 - For an in-page check, load `dist/responsivelint.js` from the npm package. The README has the script tag, `data-ui`, `data-sweep`, `data-anywhere` and `window.ResponsiveLint` examples.
 - From Node, use `import {check} from 'responsivelint'; const report = await check(url)`.
+- For slow apps, `--click-wait 2000` waits longer after each click and `--pace 1000` keeps page loads and clicks at least a second apart. `--wait` pauses after load and `--click-timeout` sets how long to wait for a control. The script tag takes `data-wait`, `data-click-wait`, `data-click-timeout` and `data-pace`.
+
+## Replay a finding
+
+- `npx responsivelint <url> --replay` checks, then steps through the findings in a visible browser. `npx responsivelint replay report.json [base-url]` replays a saved report.
+- In the page, `data-ui="replay"` (with `data-report="report.json"` for a command-line report) or `await ResponsiveLint.replay(findings)` shows each finding in a frame at its width.
+- Each step loads the page fresh at `replay.startWidth`, sets `replay.storage`, repeats the clicks in `replay.actions`, sets `replay.width` and outlines the element with a label.
 
 ## Read and fix findings
 
-The report includes `widths`, `states` and `findings`. Each finding gives `rule`, `severity`, `confidence`, `elements` (selector in `key` and visible `text`), `bands` in pixels, `states`, `measured`, `why`, `tries` (the usual causes and fixes, most likely first), `skill` (the fix skill to load: `name`, `file`, `url`) and `guide`. Sweep findings may include nearby measurements in `expected`.
+The report includes `widths`, `states` (each with the clicks that reach it in `actions`), `timing` and `findings`. Each finding gives `rule`, `severity`, `confidence`, `elements` (selector in `key` and visible `text`), `bands` in pixels, `states`, `measured`, `why`, `tries` (the usual causes and fixes, most likely first), `skill` (the fix skill to load: `name`, `file`, `url`), `guide` and `replay` (`url`, `route`, `storage`, `startWidth`, `width`, `height`, `state`, `actions`). Sweep findings may include nearby measurements in `expected`.
 
-Open the page at a width inside the finding's band. Repeat the click named in the state and inspect the named element. Load the skill named in `skill`, check the causes in `tries` in order, fix the layout and run the check again. For an intentional layout, use `data-rl-ignore="rule-name"`.
+Reproduce it from `replay`: load `url` at `startWidth`, apply `storage`, click each selector in `actions`, set the width to `width` and inspect the named element. Load the skill named in `skill`, check the causes in `tries` in order, fix the layout and run the check again. For an intentional layout, use `data-rl-ignore="rule-name"`.
 
 - [text-overlap](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/text-overlap.md) finds visible text drawn over other text.
 - [squashed-text](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/squashed-text.md) finds text with about one word per line.

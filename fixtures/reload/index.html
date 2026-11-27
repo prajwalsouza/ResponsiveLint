@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reloads at a breakpoint</title>
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #222; }
+  header { position: relative; height: 64px; padding: 0 20px; }
+  header h1 { margin: 0; line-height: 64px; font-size: 22px; }
+  /* Below 600 px the nav sits on the title: a text-overlap to replay. */
+  header nav { position: absolute; right: 20px; top: 0; line-height: 64px; white-space: nowrap; }
+  @media (min-width: 600px) { header h1 { max-width: 40%; } }
+</style>
+<body>
+  <header><h1>Harbour Lights Society</h1><nav><a href="#a">About</a> · <a href="#b">Events</a> · <a href="#c">Join today</a></nav></header>
+  <main style="padding: 0 20px"><p>This page reloads itself when the window crosses 600 px, as some canvas apps do.</p></main>
+  <script>
+    const narrow = innerWidth < 600;
+    addEventListener('resize', () => { if ((innerWidth < 600) !== narrow) location.reload(); });
+  </script>
+</body>
+</html>

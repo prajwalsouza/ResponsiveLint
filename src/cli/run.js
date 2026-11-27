@@ -5,6 +5,9 @@ import {dirname, join} from 'node:path';
 import {chromium} from 'playwright';
 import {analyze} from '../core/analyze.js';
 import {serveFolder} from './server.js';
+import {recipe, START_WIDTH} from '../core/recipe.js';
+
+export {START_WIDTH};
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MODES = {
@@ -13,7 +16,10 @@ const MODES = {
   aggressive: {from: 320, to: 1920, step: 24, states: 20},
 };
 
-const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost|.+\.test)$/;
+export const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost|.+\.test)$/;
+/** Timing defaults, in milliseconds. The same names work on the command line and in the script tag. */
+export const TIMING = {wait: 300, clickWait: 300, clickTimeout: 3000, pace: 0};
+const NETWORK_CAP = 5000, NETWORK_IDLE = 250;
 
 // Runs before any page script: records WebGL/WebGPU contexts and WebXR sessions for 3D detection.
 const INIT = `(() => {
@@ -43,43 +49,7 @@ export async function check(target, options = {}) {
     throw new Error(`ResponsiveLint clicks through pages to find states, so it only runs against local or test hosts. Pass --allow-remote to check ${new URL(url).hostname} anyway.`);
   }
 
-  const bundle = await readFile(join(here, '../../dist/core.iife.js'), 'utf8').catch(() => { throw new Error('dist/core.iife.js is missing. Run npm run build first.'); });
-  const browser = await chromium.launch({headless: true});
-  const context = await browser.newContext({viewport: {width: 1280, height}, deviceScaleFactor: 1, acceptDownloads: false});
-  await context.addInitScript(INIT);
-  await context.addInitScript(bundle);
-  if (options.storage) await context.addInitScript(([s]) => { for (const [k, v] of Object.entries(s)) try { localStorage.setItem(k, v); } catch {} }, [options.storage]);
-  // Safety: no writes, no other sites' pages.
-  await context.route('**/*', (route) => {
-    const req = route.request();
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method())) return route.abort();
-    if (req.isNavigationRequest() && new URL(req.url()).origin !== origin) return route.abort();
-    return route.continue();
-  });
-  const page = await context.newPage();
-  page.on('dialog', (d) => d.dismiss().catch(() => {}));
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e.message || e)));
-
-  const settle = async (extra = 0) => {
-    await page.evaluate(async (extra) => {
-      await document.fonts?.ready;
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const anims = (document.getAnimations?.() || []).filter((a) => a.playState === 'running' && a.effect?.getTiming?.().iterations !== Infinity);
-      await Promise.race([Promise.all(anims.map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 600))]);
-      if (extra) await new Promise((r) => setTimeout(r, extra));
-    }, extra).catch(() => {});
-  };
-  const open = async (state, width) => {
-    await page.setViewportSize({width: width || 1280, height});
-    await page.goto(url, {waitUntil: 'load'});
-    await settle(options.wait || 300);
-    for (const a of state.actions) {
-      await page.click(a.click, {timeout: 3000});
-      await settle(150);
-    }
-  };
-
+  const {browser, page, open, resize, settle, errors, timing} = await openBrowser({url, origin, height, storage: options.storage, timing: options});
   const started = Date.now();
   const states = [{id: 'default', label: 'Default', actions: []}];
   let env = null;
@@ -112,17 +82,18 @@ export async function check(target, options = {}) {
     // ---- width sweep in each state ----
     const snapshots = [];
     for (const state of states) {
-      try { await open(state, 1280); } catch (e) { log(`Could not reach state "${state.label}": ${e.message}`); continue; }
+      try { await open(state, START_WIDTH); } catch (e) { log(`Could not reach state "${state.label}": ${e.message}`); continue; }
+      const reloads = [];
       for (const w of widths) {
-        await page.setViewportSize({width: w, height});
-        await page.evaluate(() => scrollTo(0, 0));
-        await settle();
+        try { if (await resize(state, w)) reloads.push(w); } catch (e) { log(`  ${state.label}: skipped ${w} px (${e.message.split('\n')[0]})`); continue; }
+        await page.evaluate(() => scrollTo(0, 0)).catch(() => {});
         const snap = await page.evaluate(() => __ResponsiveLint.checkNow({revealSkipped: true}));
         snapshots.push({state: {id: state.id, label: state.label}, width: w, findings: snap.findings, measures: snap.measures});
       }
-      log(`  ${state.label}: ${widths.length} widths`);
+      log(`  ${state.label}: ${widths.length} widths${reloads.length ? ` (the page reloaded itself at ${reloads.join(', ')} px; each time it was opened again at that width; if findings appear just after those widths, raise --wait)` : ''}`);
     }
     const result = analyze(snapshots, {only: options.only, skip: options.skip, minConfidence: options.minConfidence});
+    for (const f of result.findings) f.replay = recipe(f, states, {url, route: options.route || null, storage: options.storage || {}, height});
     // ---- evidence screenshots ----
     if (options.evidence) {
       for (const f of result.findings.slice(0, options.evidence)) {
@@ -147,13 +118,106 @@ export async function check(target, options = {}) {
         }
       }
     }
-    return {target, url, startedAt: new Date(started).toISOString(), seconds: Math.round((Date.now() - started) / 1000), mode: options.mode || 'normal',
-      widths, states: states.map(({id, label, change}) => ({id, label, change})), env, pageErrors: [...new Set(errors)].slice(0, 10), ...result};
+    return {target, url, startedAt: new Date(started).toISOString(), seconds: Math.round((Date.now() - started) / 1000), mode: options.mode || 'normal', timing,
+      widths, states: states.map(({id, label, change, actions}) => ({id, label, change, actions})), env, pageErrors: [...new Set(errors)].slice(0, 10), ...result};
   } finally {
     await browser.close();
     if (server) await server.close();
   }
 }
+
+/**
+ * Launches Chromium with the safety rules and returns open(state, width): a fresh load, then the clicks, each
+ * paced and followed by network quiet, the settle and clickWait.
+ */
+export async function openBrowser({url, origin, height = 900, storage, timing = {}, headless = true, bundles = []}) {
+  const t = {...TIMING};
+  for (const k of Object.keys(TIMING)) if (timing[k] != null && !Number.isNaN(+timing[k])) t[k] = +timing[k];
+  const bundle = await readFile(join(here, '../../dist/core.iife.js'), 'utf8').catch(() => { throw new Error('dist/core.iife.js is missing. Run npm run build first.'); });
+  const browser = await chromium.launch({headless});
+  const context = await browser.newContext({viewport: {width: START_WIDTH, height}, deviceScaleFactor: 1, acceptDownloads: false});
+  await context.addInitScript(INIT);
+  await context.addInitScript(bundle);
+  for (const b of bundles) await context.addInitScript(b);
+  if (storage && Object.keys(storage).length) await context.addInitScript(([s]) => { for (const [k, v] of Object.entries(s)) try { localStorage.setItem(k, v); } catch {} }, [storage]);
+  // Safety: no writes, no other sites' pages.
+  await context.route('**/*', (route) => {
+    const req = route.request();
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method())) return route.abort();
+    if (req.isNavigationRequest() && new URL(req.url()).origin !== origin) return route.abort();
+    return route.continue();
+  });
+  const page = await context.newPage();
+  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e.message || e)));
+
+  // Requests in flight, for waiting until the network is quiet after a click.
+  let inflight = new Set(), lastNet = 0;
+  page.on('request', (r) => { inflight.add(r); lastNet = Date.now(); });
+  const done = (r) => { inflight.delete(r); lastNet = Date.now(); };
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  const quiet = async () => {
+    const end = Date.now() + NETWORK_CAP;
+    while (Date.now() < end) {
+      if (!inflight.size && Date.now() - lastNet >= NETWORK_IDLE) return;
+      await sleep(40);
+    }
+  };
+  // pace: the least time between two page loads or clicks.
+  let last = 0;
+  const paced = async () => { const gap = last + t.pace - Date.now(); if (gap > 0) await sleep(gap); last = Date.now(); };
+
+  const settle = async (extra = 0) => {
+    await page.evaluate(async (extra) => {
+      await document.fonts?.ready;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const anims = (document.getAnimations?.() || []).filter((a) => a.playState === 'running' && a.effect?.getTiming?.().iterations !== Infinity);
+      await Promise.race([Promise.all(anims.map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 600))]);
+      if (extra) await new Promise((r) => setTimeout(r, extra));
+    }, extra).catch(() => {});
+  };
+  const open = async (state, width, target = url) => {
+    await page.setViewportSize({width: width || START_WIDTH, height});
+    // Back to zero: storage left by an earlier click is cleared, then the init script sets --storage again.
+    await page.evaluate((o) => { if (location.origin === o) { try { localStorage.clear(); sessionStorage.clear(); } catch {} } }, origin).catch(() => {});
+    await paced();
+    inflight = new Set();
+    // A page that is reloading itself aborts our navigation: let its load finish, then go again.
+    await page.goto(target, {waitUntil: 'load'}).catch(async (e) => {
+      if (!/ERR_ABORTED|interrupted by another navigation/.test(e.message)) throw e;
+      await page.waitForLoadState('load').catch(() => {});
+      await page.goto(target, {waitUntil: 'load'});
+    });
+    await settle(t.wait);
+    for (const a of state.actions || []) {
+      await page.waitForSelector(a.click, {state: 'visible', timeout: t.clickTimeout});
+      await paced();
+      await page.click(a.click, {timeout: t.clickTimeout});
+      await quiet();
+      await settle(150);
+      if (t.clickWait) await sleep(t.clickWait);
+    }
+  };
+  // Some pages reload themselves when the width crosses a breakpoint (location.reload() in a resize handler).
+  // resize() notices the new load, waits for it, and opens the state again at that width. Returns true then.
+  let loads = 0;
+  page.on('load', () => { loads++; });
+  const resize = async (state, width, target = url) => {
+    const before = loads;
+    await page.setViewportSize({width, height});
+    await settle();
+    await sleep(50);
+    if (loads === before && !(await page.evaluate(() => !document.body).catch(() => true))) return false;
+    await page.waitForLoadState('load').catch(() => {});
+    await open(state, width, target);
+    return true;
+  };
+  return {browser, context, page, open, resize, settle, errors, timing: t};
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function range(from, to, step) { const out = []; for (let w = from; w <= to; w += step) out.push(w); if (out[out.length - 1] !== to) out.push(to); return out; }
 

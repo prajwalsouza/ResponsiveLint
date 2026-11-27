@@ -28,8 +28,20 @@ Each finding has `rule`, `severity`, `confidence`, `elements` (a CSS selector in
 first), `skill` (the fix skill to load) and `guide`. The terminal report ends with the list of fix skills the
 findings need.
 
-Reproduce it before fixing: open the page at a width inside the band, repeat the click named in the state, and
-look at the element. Compare with a width just outside the band.
+Reproduce it before fixing. Each finding has a `replay` recipe: load `replay.url` at `replay.startWidth` with
+`replay.storage` in localStorage, click each selector in `replay.actions` in order, then set the width to
+`replay.width` and look at the element. Compare with a width just outside the band. With Playwright, that is
+`goto`, `click` for each action, then `setViewportSize`.
+
+For a person, `npx responsivelint replay report.json` opens a visible browser that does this for each finding
+and outlines the element, with Next and Previous in a bar. Use it to show someone the problem, not inside an
+automated loop, because it waits for the window to close.
+
+## Slow or rate-limited apps
+
+If a state that should exist is missing, the panel may open after a delay: raise `--click-wait` (for example
+2000). If controls take long to appear, raise `--click-timeout`. If the server limits requests, set `--pace`
+to the least gap in milliseconds between page loads and clicks. `--wait` pauses after each load.
 
 ## Fix it
 
@@ -41,4 +53,5 @@ that is intended, never to hide a real problem.
 
 Add `<script src="…/responsivelint.js" data-ui></script>` to a local page. Findings appear once each in the
 console, with the element you can hover in DevTools, and `data-ui` outlines them on the page. `data-sweep`
-also sweeps widths in a hidden copy of the page.
+also sweeps widths in a hidden copy of the page, and `data-ui="replay"` steps through the findings one at a
+time.

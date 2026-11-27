@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slow controls</title>
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #222; }
+  main { max-width: 900px; margin: 0 auto; padding: 20px; }
+  .panel { display: none; border-top: 1px solid #ddd; padding-top: 12px; }
+  .panel.open { display: block; }
+  .panel p { margin: 0 0 12px; }
+</style>
+<body>
+  <main>
+    <h1>Slow controls</h1>
+    <!-- The panel appears 1.5 s after the click, with no request: only --click-wait catches it. -->
+    <p><button type="button" class="later" id="later" aria-expanded="false" onclick="this.setAttribute('aria-expanded', 'true'); setTimeout(() => document.querySelector('#later-panel').classList.add('open'), 1500)">Show later</button></p>
+    <section class="panel" id="later-panel">
+      <h2>Shown after a delay</h2>
+      <p>First paragraph of the delayed panel, long enough to wrap at narrow widths.</p>
+      <p>Second paragraph of the delayed panel.</p>
+      <p>Third paragraph of the delayed panel.</p>
+      <p>Fourth paragraph of the delayed panel.</p>
+    </section>
+    <!-- The panel appears when a slow request returns: waiting for the network catches it. -->
+    <p><button type="button" class="notes" id="notes" aria-expanded="false" onclick="this.setAttribute('aria-expanded', 'true'); fetch('slow-data?ms=1200').catch(() => {}).finally(() => document.querySelector('#notes-panel').classList.add('open'))">Load notes</button></p>
+    <section class="panel" id="notes-panel">
+      <h2>Notes from the server</h2>
+      <p>First note, long enough to wrap at narrow widths and change the layout.</p>
+      <p>Second note.</p>
+      <p>Third note.</p>
+      <p>Fourth note.</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -23,7 +23,7 @@ npx responsivelint http://localhost:5173
 
 The first run needs Chromium. If you see `ResponsiveLint could not find Chromium. Run: npx playwright install chromium`, run the install command and try again.
 
-If you are running ResponsiveLint via `npx` without installing it in your project, use the Playwright version that matches ResponsiveLint 0.1.0.
+If you are running ResponsiveLint via `npx` without installing it in your project, use the Playwright version that matches ResponsiveLint 0.2.0.
 
 ```sh
 npx --yes --package=playwright@1.59.1 playwright install chromium
@@ -40,7 +40,7 @@ npx responsivelint ./dist --json report.json --html report.html
 Add this script to a local development page. The URL loads the browser build from npm through jsDelivr.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/responsivelint@0.1.0/dist/responsivelint.js" data-ui data-sweep></script>
+<script src="https://cdn.jsdelivr.net/npm/responsivelint@0.2.0/dist/responsivelint.js" data-ui data-sweep></script>
 ```
 
 - Findings appear once each in DevTools with a reference to the affected element.
@@ -49,6 +49,45 @@ Add this script to a local development page. The URL loads the browser build fro
 - `data-anywhere` enables startup on other hosts. Automatic startup normally runs on `localhost`, `127.0.0.1`, `[::1]`, `*.localhost`, `*.test` and `file:` pages.
 
 In DevTools, call `window.ResponsiveLint.check()` to check the current width, `await window.ResponsiveLint.sweep()` to sweep widths, or `window.ResponsiveLint.ui(false)` to close the panel. Read the results from `window.ResponsiveLint.findings`.
+
+## Replay a finding
+
+A replay walks you to each problem. A bar at the bottom shows Previous, "3 of 7", Next and close, with the finding's title, where it happens, the first thing to try and its fix skill. Every step starts from zero: the page loads fresh at 1280 px, the clicks that led to the state are repeated, the width changes to one inside the finding's band, and the element is outlined with a pointer and a short label such as "Text covers other text · 720 px". The arrow keys move between findings and Escape closes the bar.
+
+From the command line, the replay opens a visible Chromium window.
+
+```sh
+npx responsivelint http://localhost:5173 --replay
+npx responsivelint replay report.json
+npx responsivelint replay report.json http://localhost:5174
+```
+
+The first command checks the page, prints the report and then starts the replay. The second replays a saved `--json` report. Add a base URL, as in the third, when the dev server now runs at another address. A report of a folder serves that folder again. The replay keeps the check's safety rules: local and test hosts only unless `--allow-remote`, no POST, PUT, PATCH or DELETE requests, and no pages from other sites.
+
+In the page, the replay shows each step in a visible copy of the page, in a frame set to the finding's width and scaled down when it is wider than the window.
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/responsivelint@0.2.0/dist/responsivelint.js" data-ui="replay" data-sweep></script>
+<script src="https://cdn.jsdelivr.net/npm/responsivelint@0.2.0/dist/responsivelint.js" data-ui="replay" data-report="/report.json"></script>
+```
+
+- `data-ui="replay"` starts the replay once the page's own check, and the sweep when asked for, has finished. The `data-ui` panel also has a Replay button.
+- `data-report` replays a report from the command line instead. Its findings carry their clicks. Findings found on the live page have none, because clicks you made before are not recorded, so they replay in the starting state and the bar says so.
+- `await window.ResponsiveLint.replay(findings)` starts it from DevTools. It returns `{go(i), close(), index, frame, steps}`.
+- The frame shares this site's storage. The replay sets the report's `--storage` values while it runs and puts the old values back when it closes. Inside the frame it blocks POST, PUT, PATCH and DELETE requests made with `fetch` or `XMLHttpRequest`.
+
+## Slow apps and rate limits
+
+These options control how long ResponsiveLint waits and how fast it acts. They apply to state discovery, the width sweep and the replay. The script tag accepts the same names as `data-` attributes. Values are in milliseconds.
+
+| Command line | Script tag | What it does | Default |
+| --- | --- | --- | --- |
+| `--wait 300` | `data-wait="300"` | Pauses after the page loads. | 300 |
+| `--click-wait 300` | `data-click-wait="300"` | Pauses after each click, once no requests are pending. The wait for pending requests stops after 5 s. | 300 |
+| `--click-timeout 3000` | `data-click-timeout="3000"` | Sets how long to wait for a control to appear before giving up on it. | 3000 |
+| `--pace 0` | `data-pace="0"` | Sets the least time between two page loads or clicks, for servers with rate limits. | 0 |
+
+After a click, ResponsiveLint waits until the page has had no pending requests for 250 ms, then for fonts and animations, then for `--click-wait`. Raise `--click-wait` for a panel that opens on a timer. Use `--pace 1000` to load or click at most once a second. Raise `--wait` for an app that shows a loading screen or fades its controls in after it loads: controls that are still transparent then are reported as hidden. Some pages reload themselves when the width crosses a breakpoint. ResponsiveLint opens the state again at that width and names those widths in its log.
 
 ## What it checks
 
@@ -79,6 +118,8 @@ The default sweep checks widths from 320 to 1920 px in 48 px steps and includes 
 | `--min-confidence high\|medium` | Hides findings below the chosen confidence level. |
 | `--strict` | Treats warnings as failures too. |
 | `--allow-remote` | Allows a target outside the local and test hosts. |
+| `--wait`, `--click-wait`, `--click-timeout`, `--pace` | Timing for slow apps and rate limits. See [Slow apps and rate limits](#slow-apps-and-rate-limits). |
+| `--replay` | Steps through the findings in a visible browser after the check. See [Replay a finding](#replay-a-finding). |
 
 Exit code `0` means no findings met the failure threshold. Code `1` means the report contains errors, or warnings with `--strict`. Code `2` means the command failed to run or received an unknown option.
 
@@ -102,7 +143,7 @@ jobs:
       - run: |
           npm run dev &
           curl --fail --retry 15 --retry-connrefused --retry-delay 1 http://localhost:5173 > /dev/null
-          npx --yes responsivelint@0.1.0 http://localhost:5173 --html report.html
+          npx --yes responsivelint@0.2.0 http://localhost:5173 --html report.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -132,7 +173,7 @@ project's `.claude/skills/` or `.agents/skills/`, one folder per skill:
 cp -R node_modules/responsivelint/agents/skills/* .claude/skills/
 ```
 
-Run with `--json report.json`. The top-level `widths` and `states` say what was checked. Each finding has:
+Run with `--json report.json`. The top-level `widths`, `states` and `timing` say what was checked and how. Each state lists the clicks that reach it in `actions`. Each finding has:
 
 | Field | Meaning |
 | --- | --- |
@@ -144,6 +185,7 @@ Run with `--json report.json`. The top-level `widths` and `states` say what was 
 | `tries` | The usual causes and their fixes, most likely first, ordered by what was measured |
 | `skill` | The fix skill: `name`, `file` in the package, `url` |
 | `guide`, `suppress` | The rule guide, and the attribute that silences the rule when a layout is intended |
+| `replay` | How to reproduce it from zero: load `url` at `startWidth` with `storage`, do the clicks in `actions`, then set `width` |
 
 ## Ignoring and safety
 
@@ -156,9 +198,10 @@ The command accepts local and test hosts by default. Use `--allow-remote` to che
 | Where | What you will find |
 | --- | --- |
 | [bin/](https://github.com/prajwalsouza/ResponsiveLint/tree/main/bin) | The terminal command and its options. |
-| [src/core/](https://github.com/prajwalsouza/ResponsiveLint/tree/main/src/core) | Page measurements and rules. |
-| [src/cli/](https://github.com/prajwalsouza/ResponsiveLint/tree/main/src/cli) | The browser runner and report writers. |
-| [src/browser/](https://github.com/prajwalsouza/ResponsiveLint/tree/main/src/browser) | The script tag entry point and page overlay. |
+| [src/core/](https://github.com/prajwalsouza/ResponsiveLint/tree/main/src/core) | Page measurements, rules, the replay recipe, the highlighter and the replay bar. |
+| [src/cli/](https://github.com/prajwalsouza/ResponsiveLint/tree/main/src/cli) | The browser runner, the command-line replay and report writers. |
+| [src/browser/](https://github.com/prajwalsouza/ResponsiveLint/tree/main/src/browser) | The script tag entry point, page overlay and in-page replay. |
+| [CHANGELOG.md](https://github.com/prajwalsouza/ResponsiveLint/blob/main/CHANGELOG.md) | What changed in each release. |
 | [docs/rules/](https://github.com/prajwalsouza/ResponsiveLint/tree/main/docs/rules) | A guide for each rule. |
 | [agents/skills/](https://github.com/prajwalsouza/ResponsiveLint/tree/main/agents/skills) | Agent Skills: running a check, and one fix skill per group of rules. |
 | [llms.txt](https://github.com/prajwalsouza/ResponsiveLint/blob/main/llms.txt) | A short reference for agents. |
