@@ -1,0 +1,42 @@
+# ResponsiveLint
+
+> ResponsiveLint opens a web page in Chromium, finds layouts reachable in one click and checks a range of widths for each layout. It compares elements with themselves at nearby widths to find problems that appear only in a narrow range.
+
+- [README](https://github.com/prajwalsouza/ResponsiveLint#readme) covers setup, command options, browser use and CI.
+- [Run a check](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint/SKILL.md) explains how to run the command and read findings.
+- [Fix findings](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint-fix/SKILL.md) explains how to work through a report and which fix skill to load.
+- [Fix overlapping text](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint-fix-overlap/SKILL.md): text-overlap.
+- [Fix squeezed or cut-off text](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint-fix-cramped-text/SKILL.md): squashed-text, clipped-text, width-outlier.
+- [Fix sideways scrolling](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint-fix-overflow/SKILL.md): page-overflow.
+- [Fix invisible or missing controls](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint-fix-controls/SKILL.md): hidden-control, disappears-in-band.
+
+## Run a check
+
+- Use Node.js 20 or newer. Install Chromium with `npx playwright install chromium` if the command cannot find it. For ResponsiveLint 0.1.0 run via `npx` alone, use `npx --yes --package=playwright@1.59.1 playwright install chromium` to match its browser version.
+- Start the site's dev server and run `npx responsivelint http://localhost:5173 --json report.json`.
+- A built site folder also works, for example `npx responsivelint ./dist --html report.html`.
+- Normal mode checks 320 to 1920 px in 48 px steps and up to eight extra states. Aggressive mode uses 24 px steps and up to 20 extra states. Quick mode checks four widths and the starting state only. Set `--step 1` to check every whole-pixel width in the selected range.
+- Use `--route '#/settings'` to start from a hash route, `--only text` to run text rules or `--states 0` to skip click exploration. Repeat `--storage key=value` to set multiple localStorage values.
+- Exit code `0` means no findings met the failure threshold. Code `1` means the run found errors, or warnings under `--strict`. Code `2` means the command failed or received an unknown option.
+- For an in-page check, load `dist/responsivelint.js` from the npm package. The README has the script tag, `data-ui`, `data-sweep`, `data-anywhere` and `window.ResponsiveLint` examples.
+- From Node, use `import {check} from 'responsivelint'; const report = await check(url)`.
+
+## Read and fix findings
+
+The report includes `widths`, `states` and `findings`. Each finding gives `rule`, `severity`, `confidence`, `elements` (selector in `key` and visible `text`), `bands` in pixels, `states`, `measured`, `why`, `tries` (the usual causes and fixes, most likely first), `skill` (the fix skill to load: `name`, `file`, `url`) and `guide`. Sweep findings may include nearby measurements in `expected`.
+
+Open the page at a width inside the finding's band. Repeat the click named in the state and inspect the named element. Load the skill named in `skill`, check the causes in `tries` in order, fix the layout and run the check again. For an intentional layout, use `data-rl-ignore="rule-name"`.
+
+- [text-overlap](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/text-overlap.md) finds visible text drawn over other text.
+- [squashed-text](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/squashed-text.md) finds text with about one word per line.
+- [clipped-text](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/clipped-text.md) finds text partly hidden by its box.
+- [page-overflow](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/page-overflow.md) names the element that makes the page scroll sideways.
+- [hidden-control](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/hidden-control.md) finds controls that are fully transparent at rest.
+- [width-outlier](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/width-outlier.md) finds elements that break only in a narrow range of widths.
+- [disappears-in-band](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/disappears-in-band.md) finds controls missing in a narrow range of widths.
+
+## Scope and safety
+
+The command accepts local and test hosts by default. `--allow-remote` allows another host. The runner blocks POST, PUT, PATCH and DELETE requests and navigation to other sites. It dismisses dialogs, avoids typing and skips form submit controls and names that suggest actions such as paying or deleting. Use `data-rl-never` on controls it should skip.
+
+State discovery explores one click at a time from the starting state. It skips hover-only states. The rules measure the layout the browser renders and report when a 3D scene is detected. They do not check the layout inside that scene.

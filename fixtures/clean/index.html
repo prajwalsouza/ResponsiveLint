@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A clean page</title>
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #222; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; padding: 16px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 16px 0; border-top: 1px solid #ddd; }
+  .row b { flex: 1 1 260px; }
+  .row .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  img, table { max-width: 100%; }
+  .menu { display: none; }
+  .menu.open { display: block; }
+</style>
+<body>
+  <header class="wrap"><h1 style="margin:0">Northwind Observatory</h1><nav><a href="#a">About</a> · <a href="#b">Programs</a> · <a href="#c">Visit</a></nav></header>
+  <main class="wrap">
+    <div class="row"><b>Citation style for papers, as used in psychology and education</b>
+      <div class="seg"><button>APA 7</button><button>Chicago</button><button>Physics</button><button>Nature</button><button>IEEE</button></div></div>
+    <p><button type="button" aria-expanded="false" onclick="document.querySelector('.menu').classList.toggle('open'); this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">Open menu</button></p>
+    <ul class="menu"><li>Telescopes</li><li>Events</li><li>Membership</li></ul>
+    <table><tr><td>Telescope</td><td>Aperture</td></tr></table>
+    <p>Everything here wraps, so nothing overlaps or overflows at any width.</p>
+  </main>
+</body>
+</html>

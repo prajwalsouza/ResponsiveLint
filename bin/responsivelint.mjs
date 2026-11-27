@@ -1,0 +1,74 @@
+#!/usr/bin/env node
+// responsivelint <url | folder> [options]
+import {writeFile, mkdir} from 'node:fs/promises';
+import {dirname} from 'node:path';
+import {check} from '../src/cli/run.js';
+import {terminalReport, htmlReport} from '../src/cli/report.js';
+
+const HELP = `responsivelint <url | folder> [options]
+
+Checks a page at every width and in every state it can reach, and reports where the layout breaks.
+
+  --mode quick|normal|aggressive   effort (default normal: 320–1920 px every 48 px, up to 8 states)
+  --only text,overflow,…           rule packs or rules to check (text, overlap, visibility, overflow, sweep)
+  --skip sweep,…                   rule packs or rules to leave out
+  --from 320 --to 1920 --step 48   the widths to sweep
+  --states 8                       how many discovered states to check (0 = default state only)
+  --route '#/settings'             start from this path or hash route of the target
+  --storage key=value              set a localStorage value before loading (repeatable)
+  --json file   --html file        also write a JSON or HTML report
+  --evidence 12                    screenshots for the first N findings (HTML report)
+  --min-confidence high|medium     hide less certain findings
+  --strict                         exit with status 1 on warnings as well as errors
+  --allow-remote                   allow a host that is not local or a test host
+`;
+
+const args = process.argv.slice(2);
+if (!args.length || args.includes('--help') || args.includes('-h')) { console.log(HELP); process.exit(0); }
+const opt = {storage: {}};
+let target = null;
+for (let i = 0; i < args.length; i++) {
+  const a = args[i], v = () => args[++i];
+  if (!a.startsWith('--')) { target = a; continue; }
+  switch (a) {
+    case '--mode': opt.mode = v(); break;
+    case '--only': opt.only = v().split(','); break;
+    case '--skip': opt.skip = v().split(','); break;
+    case '--from': opt.from = +v(); break;
+    case '--to': opt.to = +v(); break;
+    case '--step': opt.step = +v(); break;
+    case '--states': opt.states = +v(); break;
+    case '--json': opt.json = v(); break;
+    case '--html': opt.html = v(); break;
+    case '--evidence': opt.evidence = +v(); break;
+    case '--min-confidence': opt.minConfidence = v(); break;
+    case '--strict': opt.strict = true; break;
+    case '--allow-remote': opt.allowRemote = true; break;
+    case '--wait': opt.wait = +v(); break;
+    case '--route': opt.route = v(); break;
+    case '--storage': { const s = v(); const k = s.indexOf('='); opt.storage[s.slice(0, k)] = s.slice(k + 1); break; }
+    default: console.error(`Unknown option ${a}\n\n${HELP}`); process.exit(2);
+  }
+}
+if (!Object.keys(opt.storage).length) delete opt.storage;
+if (opt.html && opt.evidence == null) opt.evidence = 12;
+
+try {
+  const report = await check(target, {...opt, log: (s) => process.stderr.write(s + '\n')});
+  console.log(terminalReport(report));
+  for (const [file, body] of [[opt.json, () => JSON.stringify(report, null, 2)], [opt.html, () => htmlReport(report)]]) {
+    if (!file) continue;
+    await mkdir(dirname(file), {recursive: true});
+    await writeFile(file, body());
+    process.stderr.write(`Wrote ${file}\n`);
+  }
+  const bad = report.findings.filter((f) => f.severity === 'error' || (opt.strict && f.severity === 'warning'));
+  process.exit(bad.length ? 1 : 0);
+} catch (e) {
+  if (e.message.startsWith("browserType.launch: Executable doesn't exist")) {
+    console.error('ResponsiveLint could not find Chromium. Run: npx playwright install chromium');
+  } else {
+    console.error(e.message);
+  }
+  process.exit(2);
+}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planted layout bugs</title>
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #222; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
+
+  /* Bug 1, text-overlap below 700 px: the nav is absolutely placed over the title. */
+  header { position: relative; height: 64px; }
+  header h1 { margin: 0; line-height: 64px; font-size: 22px; }
+  header nav { position: absolute; right: 20px; top: 0; line-height: 64px; white-space: nowrap; }
+  @media (min-width: 700px) { header h1 { max-width: 40%; } }
+
+  /* Bug 2, squashed label between about 900 and 980 px: a wide button group beside it. */
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 16px 0; border-top: 1px solid #ddd; }
+  .row .seg { display: flex; gap: 4px; white-space: nowrap; }
+  .row .seg button { padding: 6px 60px; }
+  main.wrap { max-width: 1600px; }
+  @media (max-width: 899px) { .row { grid-template-columns: 1fr; } .row .seg { flex-wrap: wrap; white-space: normal; } }
+
+  /* Bug 3, hidden-control: a tab that is transparent until hovered. */
+  .tabs button.ghost { opacity: 0; }
+
+  /* Bug 4, page-overflow below 520 px: a table with a fixed width. */
+  table.fixed { width: 520px; border-collapse: collapse; }
+
+  /* Bug 5, clipped-text: a fixed box that hides most of its text. */
+  .badge { width: 120px; height: 22px; overflow: hidden; white-space: nowrap; border: 1px solid #ccc; }
+
+  /* Bug 6, disappears-in-band: a button hidden by a media query that overlaps another one. */
+  @media (min-width: 760px) and (max-width: 840px) { .contact { display: none; } }
+
+  /* Bug 7, only in a state: opening the details panel overlaps its caption with its title. */
+  .details { position: relative; display: none; height: 60px; }
+  .details.open { display: block; }
+  .details h3 { margin: 0; }
+  .details p { position: absolute; top: 2px; left: 0; margin: 0; }
+</style>
+<body>
+  <header class="wrap"><h1>Northwind Observatory</h1><nav><a href="#a">About</a> · <a href="#b">Programs</a> · <a href="#c">Visit us today</a></nav></header>
+  <main class="wrap">
+    <div class="row">
+      <b>Citation style for papers, as used in psychology, education and the social sciences</b>
+      <div class="seg"><button>APA 7</button><button>Chicago</button><button>Physics</button><button>Nature</button><button>IEEE</button></div>
+    </div>
+    <div class="tabs"><button>Sources</button> <button class="ghost">Tags</button></div>
+    <p><button class="contact">Contact</button></p>
+    <table class="fixed"><tr><td>Telescope</td><td>Aperture</td><td>Focal length</td></tr></table>
+    <div class="badge">Observing night: clear skies expected after ten</div>
+    <p><button type="button" aria-expanded="false" id="toggle" onclick="document.querySelector('.details').classList.toggle('open'); this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">Show details</button></p>
+    <section class="details"><h3>Tonight's target</h3><p>Andromeda galaxy</p></section>
+    <p>Footer text that is fine at every width and should never be reported.</p>
+  </main>
+</body>
+</html>

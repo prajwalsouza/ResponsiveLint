@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tricky but correct layouts</title>
+<!-- Every pattern here once produced a false positive on TraceCite (2026-11-27). None of them is a bug,
+     so ResponsiveLint must report nothing on this page. -->
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #222; }
+  .shell { display: grid; grid-template-columns: 1fr; }
+
+  /* 1. A menu button hidden with visibility: hidden on wide screens: properly hidden, not a trap. */
+  .menu-button { visibility: hidden; position: fixed; top: 8px; left: 8px; }
+  @media (max-width: 760px) { .menu-button { visibility: visible; } }
+
+  /* 2. A sidebar that appears at 761 px and narrows the settings column to a readable 3–4 words per line. */
+  aside { display: none; }
+  @media (min-width: 761px) { .shell { grid-template-columns: 240px 1fr; } aside { display: block; } }
+  .settings { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 24px; padding: 24px; }
+  @media (max-width: 760px) { .settings { grid-template-columns: 1fr; } }
+  .settings .page { max-width: 420px; }
+
+  /* 3. Long sections that the browser skips while off screen; their placeholder height is far too small. */
+  section.long { content-visibility: auto; contain-intrinsic-size: auto 12px; padding: 0 24px; }
+</style>
+<body>
+  <button class="menu-button" type="button">Open navigation</button>
+  <div class="shell">
+    <aside><nav><p>Search</p><p>Contents</p><p>Settings</p></nav></aside>
+    <main>
+      <div class="settings">
+        <nav><p>Appearance</p><p>Citations</p></nav>
+        <div class="page">
+          <h2>Citations</h2>
+          <b>Citation style</b>
+          <p><small>Author–date, as in psychology, education and the social sciences. Applies to sources from a bibliography.</small></p>
+        </div>
+      </div>
+      <div style="height: 4000px" aria-hidden="true"></div>
+      <section class="long"><p>Opening section with a paragraph long enough to wrap onto several lines at any width, so that its real height is much larger than the placeholder. It keeps going for a while to make sure of that, with more words and more words again.</p></section>
+      <section class="long"><p>A second section. Its paragraph is also long enough to wrap onto several lines, and it sits right after the first one. If skipped sections were measured by their placeholders, this text would appear to overlap the text of the section above.</p></section>
+      <section class="long"><h3>References</h3><p>Berners-Lee, T. (1989). Information management: a proposal. CERN.</p></section>
+    </main>
+  </div>
+</body>
+</html>
