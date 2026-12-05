@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test fixture text only (debug builds): pseudo-locales en-XA and ar-XB are generated from it. -->
+<resources>
+    <string name="rl_fixture_tab_home">Home</string>
+    <string name="rl_fixture_tab_settings">Settings</string>
+    <string name="rl_fixture_tab_help">Help</string>
+</resources>

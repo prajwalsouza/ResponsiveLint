@@ -1,6 +1,9 @@
 // DOM helpers that run inside the page. They read only standard signals (HTML elements, ARIA, computed
 // style, boxes) and never interpret class names, so they work on any codebase in any language.
 
+import {intersect, area, countLines} from './rules.js';
+export {intersect, area, countLines};
+
 export const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'TITLE', 'OPTION', 'HEAD', 'META', 'LINK']);
 
 export const INTERACTIVE_SELECTOR = [
@@ -85,8 +88,6 @@ export function createContext() {
   return {cs, effectiveOpacity, isPinned, clipRect, hidden};
 }
 
-export const intersect = (a, b) => ({left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom)});
-export const area = (r) => Math.max(0, r.right - r.left) * Math.max(0, r.bottom - r.top);
 
 /** Line boxes of an element's own text (not its children's), in document coordinates, cut to what can show. */
 export function ownTextRects(el, ctx) {
@@ -106,14 +107,6 @@ export function ownTextRects(el, ctx) {
     }
   }
   return {text: text.replace(/\s+/g, ' ').trim(), rects};
-}
-
-/** Count lines from line boxes: boxes whose vertical centres are close belong to one line. */
-export function countLines(rects) {
-  const centres = rects.map((r) => (r.top + r.bottom) / 2).sort((a, b) => a - b);
-  let lines = 0, last = -1e9;
-  for (const c of centres) { if (c - last > 3) { lines++; last = c; } }
-  return lines;
 }
 
 export function label(el, text) {

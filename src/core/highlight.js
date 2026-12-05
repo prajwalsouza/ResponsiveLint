@@ -48,23 +48,66 @@ export function highlight(doc, finding, {width, rect: fallback} = {}) {
   box(r, false);
   if (els[1] && els[1] !== main) box(pageRect(els[1]), true);
 
-  // The pointer sits above the element, or below it when there is no room above.
-  const above = r.top - win.scrollY > 56 || r.top > 56;
-  const x = Math.min(Math.max(r.left + 12, 12), win.scrollX + win.innerWidth - 24);
-  const arrow = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  arrow.setAttribute('width', '16'); arrow.setAttribute('height', '10'); arrow.setAttribute('viewBox', '0 0 16 10');
-  arrow.setAttribute('part', 'pointer');
-  arrow.style.cssText = `position:absolute;left:${x}px;top:${above ? r.top - 15 : r.bottom + 5}px;overflow:visible;${above ? '' : 'transform:rotate(180deg)'}`;
-  arrow.innerHTML = `<path d="M0 0 L16 0 L8 10 Z" fill="${color}"/>`;
-  root.append(arrow);
+  // The label goes where it covers the least page text: above the element, below it, or a line further out.
+  // It stays inside the window: shifted left from the right edge, and wrapped to more lines if it is still too wide.
   const label = doc.createElement('div');
   label.setAttribute('part', 'label');
   label.textContent = findingLabel(finding, width ?? win.innerWidth);
-  label.style.cssText = `position:absolute;left:${Math.max(4, x - 8)}px;top:${above ? r.top - 15 : r.bottom + 15}px;transform:${above ? 'translateY(-100%)' : 'none'};` +
-    `max-width:${Math.max(160, win.innerWidth - 24)}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;` +
-    `background:${color};color:${TOKENS.labelText};font:600 12px/1.4 system-ui,-apple-system,sans-serif;padding:3px 8px;border-radius:5px`;
+  const maxW = Math.max(120, Math.min(420, win.innerWidth - 16));
+  label.style.cssText = `position:absolute;left:0;top:0;visibility:hidden;box-sizing:border-box;width:max-content;max-width:${maxW}px;white-space:normal;overflow-wrap:anywhere;` +
+    `background:${color};color:${TOKENS.labelText};font:600 12px/1.4 system-ui,-apple-system,sans-serif;padding:3px 8px;border-radius:5px;` +
+    `box-shadow:0 0 0 2px ${TOKENS.halo},0 2px 8px hsla(0, 0%, 0%, 0.25)`;
   root.append(label);
   doc.body.append(host);
+  const lw = label.offsetWidth, lh = label.offsetHeight;
+  const minX = win.scrollX + 8, maxX = win.scrollX + win.innerWidth - lw - 8;
+  const lx = Math.max(minX, Math.min(r.left - 4, maxX));
+  const gap = 15;
+  const spots = [
+    {left: lx, top: r.top - gap - lh, above: true}, {left: lx, top: r.bottom + gap, above: false},
+    // Beside the box, when there is room in the window.
+    {left: r.right + 10, top: r.top, side: true}, {left: r.left - 10 - lw, top: r.top, side: true},
+    {left: lx, top: r.top - gap - lh - 2 * lh, above: true}, {left: lx, top: r.bottom + gap + 2 * lh, above: false},
+  ].filter((s) => s.left >= minX && s.left <= win.scrollX + win.innerWidth - lw - 8);
+  // How much page text a spot would cover: sample points, and ask what text the browser hit-tests there.
+  const textAt = (cx, cy) => {
+    const el = doc.elementFromPoint(cx, cy);
+    if (!el || el === host) return false;
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+      const range = doc.createRange(); range.selectNodeContents(n);
+      for (const q of range.getClientRects()) if (cx >= q.left && cx <= q.right && cy >= q.top && cy <= q.bottom) return true;
+    }
+    return false;
+  };
+  const cost = (s) => {
+    let n = 0;
+    const top = s.top - win.scrollY, left = s.left - win.scrollX;
+    if (top < 0 || top + lh > win.innerHeight) return 1000;
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) if (textAt(left + (i + 0.5) * lw / 6, top + (j + 0.5) * lh / 2)) n++;
+    return n;
+  };
+  let spot = spots[0] || {left: lx, top: r.bottom + gap, above: false}, best = Infinity;
+  for (const s of spots) { const c = cost(s); if (c < best) { best = c; spot = s; } if (c === 0) break; }
+  label.style.left = spot.left + 'px';
+  label.style.top = spot.top + 'px';
+  label.style.visibility = 'visible';
+  if (spot.side) return {found: !!main, rect: r, remove: () => host.remove()};
+  // The pointer joins the label to the element.
+  const x = Math.min(Math.max(r.left + 12, lx + 8), Math.min(lx + lw - 24, win.scrollX + win.innerWidth - 24));
+  const arrow = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  arrow.setAttribute('width', '16'); arrow.setAttribute('height', '10'); arrow.setAttribute('viewBox', '0 0 16 10');
+  arrow.setAttribute('part', 'pointer');
+  arrow.style.cssText = `position:absolute;left:${x}px;top:${spot.above ? r.top - gap : r.bottom + 5}px;overflow:visible;${spot.above ? '' : 'transform:rotate(180deg)'}`;
+  arrow.innerHTML = `<path d="M0 0 L16 0 L8 10 Z" fill="${color}"/>`;
+  root.append(arrow);
+  if (Math.abs(spot.top - (spot.above ? r.top - gap - lh : r.bottom + gap)) > 1) {
+    // A label a line further out: a thin line from the pointer to the label.
+    const line = doc.createElement('div');
+    const y0 = spot.above ? spot.top + lh : r.bottom + 15, y1 = spot.above ? r.top - gap : spot.top;
+    line.style.cssText = `position:absolute;left:${x + 7}px;top:${Math.min(y0, y1)}px;width:2px;height:${Math.abs(y1 - y0)}px;background:${color}`;
+    root.append(line);
+  }
   return {found: !!main, rect: r, remove: () => host.remove()};
 }
 

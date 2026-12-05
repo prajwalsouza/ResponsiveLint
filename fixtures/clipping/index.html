@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clipping fixture</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; margin: 16px; max-width: 560px; }
+  section { margin: 0 0 28px; }
+  /* 1. Spill: fixed height, overflow visible, a visible box. The text runs out below the card. */
+  .spill { height: 44px; background: #f2efe9; border: 1px solid #d8d2c8; padding: 6px 10px; }
+  /* 2. Scroll only, scrollbar hidden: the rest of the text is unreachable without knowing to scroll. */
+  .scroll { height: 40px; overflow-y: auto; scrollbar-width: none; border: 1px solid #ccc; padding: 4px 8px; }
+  .scroll::-webkit-scrollbar { display: none; }
+  /* 3. contain: paint cuts like overflow hidden. */
+  .contain { contain: paint; height: 24px; width: 220px; white-space: nowrap; }
+  /* 4. clip-path inset cuts the end of a label. */
+  .inset { clip-path: inset(0 60px 0 0); width: 260px; white-space: nowrap; }
+  /* 5. Line clamp: a note at normal text. */
+  .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 260px; }
+  /* 6. Not text: an image overflows a hidden box; the box's own text fits. */
+  .image { height: 60px; overflow: hidden; }
+  .image div { height: 200px; background: linear-gradient(#9ab, #cde); }
+</style></head>
+<body>
+  <section><div class="spill" id="spill">Your subscription renews on the first of every month. You can change the plan, the payment card or the billing address at any time in Settings.</div></section>
+  <section><div class="scroll" id="scroll">Terms: by continuing you agree that the service may store your notes on its servers, that backups are kept for thirty days, and that deleted items cannot be restored after that.</div></section>
+  <section><div class="contain" id="contain">Notifications and reminders for every device</div></section>
+  <section><div class="inset" id="inset">Download the complete annual report</div></section>
+  <section><p class="clamp" id="clamp">A long description of the item that goes on for a while, longer than two lines at this width, so the clamp cuts it with an ellipsis at the end.</p></section>
+  <section><div class="image" id="image"><p>Photo of the week</p><div></div></div></section>
+</body></html>

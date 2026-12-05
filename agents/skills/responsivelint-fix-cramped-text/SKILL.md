@@ -1,9 +1,15 @@
 ---
 name: responsivelint-fix-cramped-text
-description: "Use when a ResponsiveLint finding is squashed-text, clipped-text or width-outlier, or when text is squeezed to one word per line, cut off by its box, or looks fine at most widths but breaks in a narrow range of widths between breakpoints."
+description: "Use when a ResponsiveLint finding is squashed-text, broken-word, clipped-text or width-outlier, or when text is squeezed to one word per line or a word is split across lines, cut off by its box, or looks fine at most widths but breaks in a narrow range of widths between breakpoints."
 ---
 
 # Fix text that is squeezed or cut off
+
+## broken-word: a word split across lines
+
+`measured` has more `lines` than `words`, so the box is narrower than a word. Give the box room for its longest
+word (web: `min-width: min-content`; Compose: `Modifier.widthIn(min = ...)`), let the row wrap, or shorten the label.
+On the web, replace `overflow-wrap: anywhere` or `word-break: break-all` with `overflow-wrap: break-word`.
 
 ## squashed-text: about one word per line
 

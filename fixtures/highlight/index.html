@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Highlight placement</title>
+<style>
+  body { font: 16px/1.5 Arial, Helvetica, sans-serif; margin: 0; padding: 8px; }
+  p { margin: 0 0 4px; }
+  /* Planted: a tab too narrow for its one word, so "Today" is split across lines. */
+  .tab { width: 34px; font-size: 15px; border: 1px solid #ccc; overflow-wrap: anywhere; }
+  .right { margin-left: auto; width: 60px; }
+</style>
+</head>
+<body>
+  <p>A line of page text above the element.</p>
+  <p>Another line of page text above it.</p>
+  <div class="tab" id="tab">Today</div>
+  <p>Page text below the element, which the label should not cover if it can help it.</p>
+  <div class="tab right" id="edge">Edge</div>
+</body>
+</html>

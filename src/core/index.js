@@ -1,5 +1,10 @@
-export {checkNow, detectEnvironment} from './measure.js';
+export {checkNow, detectEnvironment, webSnapshot} from './measure.js';
+export {pointFindings, overlapCandidates, countLines, SNAPSHOT_FORMAT} from './rules.js';
 export {analyze, sweepOutliers, bands, RULES, PACKS, FIX_SKILLS, skillFor, fingerprint} from './analyze.js';
 export {elementKey, INTERACTIVE_SELECTOR} from './dom.js';
 export {highlight, clearHighlight, findingLabel} from './highlight.js';
 export {recipe, START_WIDTH} from './recipe.js';
+export {pseudoText, pseudoLocalize, growthFor, findLists, scrollerOf, borrowLongest, textSpacing, applyVariant, growthMap, translatableTextNodes} from './stress.js';
+export {webVariants, stressFindings, stressAxes, comboVariant, FAMILIES} from './variants.js';
+export {COMBINE_MODES, allPoints, onePoints, pairwise, smartSample, believability, dominates, issueKey, scoreSelection} from './combine.js';
+export {moreItems, listFindings} from './lists.js';

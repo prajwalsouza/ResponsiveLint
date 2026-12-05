@@ -1,15 +1,30 @@
 {
   "name": "responsivelint",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Layout linter that checks every width and every state of a web UI against itself: overlapping text, overflow, squashed labels, hidden controls.",
   "author": "Prajwal DSouza",
   "license": "MIT",
-  "repository": {"type": "git", "url": "git+https://github.com/prajwalsouza/ResponsiveLint.git"},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/prajwalsouza/ResponsiveLint.git"
+  },
   "homepage": "https://github.com/prajwalsouza/ResponsiveLint#readme",
-  "bugs": {"url": "https://github.com/prajwalsouza/ResponsiveLint/issues"},
+  "bugs": {
+    "url": "https://github.com/prajwalsouza/ResponsiveLint/issues"
+  },
   "keywords": [
-    "responsive", "layout", "lint", "linter", "overflow", "overlap", "breakpoints", "viewport",
-    "playwright", "accessibility", "testing", "ci"
+    "responsive",
+    "layout",
+    "lint",
+    "linter",
+    "overflow",
+    "overlap",
+    "breakpoints",
+    "viewport",
+    "playwright",
+    "accessibility",
+    "testing",
+    "ci"
   ],
   "type": "module",
   "engines": {
@@ -20,7 +35,8 @@
   },
   "exports": {
     ".": "./src/index.js",
-    "./core": "./src/core/index.js"
+    "./core": "./src/core/index.js",
+    "./fix": "./src/fix/index.js"
   },
   "files": [
     "bin",

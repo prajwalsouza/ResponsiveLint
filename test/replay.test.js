@@ -143,12 +143,12 @@ test('timing: --click-wait reaches a slow panel, the network wait reaches a slow
   const url = `http://127.0.0.1:${slow.address().port}/`;
   const gaps = () => loads.slice(1).map((t, i) => t - loads[i]);
   try {
-    const plain = await check(url, {widths: [400, 1000], states: 4});
+    const plain = await check(url, {widths: [400, 1000], states: 4, stress: false});
     const plainGaps = gaps();
     assert.ok(plain.states.some((s) => /Load notes/.test(s.label)), 'the network wait reaches the slow request: ' + plain.states.map((s) => s.label));
     assert.ok(!plain.states.some((s) => /Show later/.test(s.label)), 'without --click-wait the delayed panel is missed');
     loads.length = 0;
-    const paced = await check(url, {widths: [400, 1000], states: 4, clickWait: 2000, pace: 1200});
+    const paced = await check(url, {widths: [400, 1000], states: 4, clickWait: 2000, pace: 1200, stress: false});
     assert.ok(paced.states.some((s) => /Show later/.test(s.label)), 'with --click-wait the delayed panel is found');
     assert.equal(paced.timing.pace, 1200);
     assert.ok(Math.min(...gaps()) >= 1150, `pace spaces page loads: ${gaps()}`);

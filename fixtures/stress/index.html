@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stress fixture</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; }
+  /* 1. Larger text: the title is in rem, the meta line is placed in px. Fine at 100% and 125%; at 150% the
+        title's line box reaches the meta line. */
+  .card { position: relative; height: 64px; max-width: 520px; border: 1px solid #ccc; padding: 0 12px; }
+  .card h2 { font-size: 1.25rem; margin: 4px 0 0; white-space: nowrap; }
+  .card .meta { position: absolute; top: 30px; left: 12px; font-size: 14px; margin: 0; }
+  /* 2. Longer text: tabs of fixed width that cut their label. "Settings" fits; doubled, it does not. */
+  .tabs { display: flex; gap: 4px; margin: 24px 0; }
+  .tabs button { width: 96px; white-space: nowrap; overflow: hidden; font: 15px system-ui; padding: 6px; }
+  /* 3. Longest sibling: each row fits its own name and amount; the longest name with the longest amount does not. */
+  .people { list-style: none; padding: 0; width: 260px; }
+  .people li { display: flex; overflow: hidden; padding: 4px 0; border-bottom: 1px solid #eee; font: 15px system-ui; }
+  .people .name { white-space: nowrap; }
+  .people .amount { margin-left: auto; padding-left: 8px; white-space: nowrap; }
+</style>
+</head>
+<body>
+  <div class="card"><h2>Quarterly report</h2><p class="meta">Updated today</p></div>
+  <div class="tabs" role="tablist"><button role="tab">Home</button><button role="tab">Settings</button><button role="tab">Help</button></div>
+  <ul class="people" translate="no">
+    <li><span class="name">Ann Lee</span><span class="amount">€1,250,000.00</span></li>
+    <li><span class="name">Bo Diaz</span><span class="amount">€320.00</span></li>
+    <li><span class="name">Christopher Montgomery</span><span class="amount">€5.00</span></li>
+    <li><span class="name">Dee Ray</span><span class="amount">€48.10</span></li>
+  </ul>
+</body>
+</html>

@@ -47,14 +47,28 @@ export async function replay(report, options = {}) {
   browser.on('disconnected', () => { if (!closed) close(); });
   page.on('close', () => { if (!closed) close(); });
 
+  // Browser text size for larger-text findings (the same setting the check used).
+  let cdp = null;
+  const textSize = async (pct) => {
+    cdp = cdp || (await page.context().newCDPSession(page).catch(() => null));
+    await cdp?.send('Page.setFontSizes', {fontSizes: {standard: Math.round(16 * pct / 100), fixed: Math.round(13 * pct / 100)}}).catch(() => {});
+  };
+
   const go = async (i) => {
     if (busy || closed || i < 0 || i >= findings.length) return null;
     busy = true; index = i;
     const f = findings[i], r = f.replay;
     let note = '';
     try {
-      await open({actions: r.actions}, r.startWidth || START_WIDTH, r.url);
-      if (await resize({actions: r.actions}, r.width, r.url)) note = `The page reloaded itself at ${r.width} px, so it was opened again at that width.`;
+      const v = r.variant;
+      await textSize(v?.textSize || 100);
+      const apply = () => (v?.apply ? page.evaluate((v) => window.__ResponsiveLint.applyVariant(v), v).catch(() => {}) : null);
+      await page.setExtraHTTPHeaders(v?.headers || {});
+      const target = v?.href ? new URL(new URL(v.href).pathname + new URL(v.href).search, r.url).href : r.url;
+      await open({actions: r.actions}, r.startWidth || START_WIDTH, target);
+      await apply();
+      if (await resize({actions: r.actions}, r.width, target)) { await apply(); note = `The page reloaded itself at ${r.width} px, so it was opened again at that width.`; }
+      if (v) note = (note ? note + ' ' : '') + `Shown with ${v.label}.`;
     } catch (e) {
       note = `Could not repeat the steps: ${String(e.message).split('\n')[0]}`;
     }

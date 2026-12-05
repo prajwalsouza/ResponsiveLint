@@ -43,6 +43,17 @@ If a state that should exist is missing, the panel may open after a delay: raise
 2000). If controls take long to appear, raise `--click-timeout`. If the server limits requests, set `--pace`
 to the least gap in milliseconds between page loads and clicks. `--wait` pauses after each load.
 
+## Larger text, longer text, more items
+
+Findings with `pack: "stress"` happen only after ResponsiveLint changed its own copy of the page: a larger text size, WCAG text spacing, longer or translated text, or more list items. `underlying` is the problem, and `variant.amount` is how much change it took. Replay with `responsivelint replay report.json` to see it with that change. Load `responsivelint-fix-text-growth` or `responsivelint-fix-scroll-edges`. A `combined-stress` finding breaks only when the changes in `variant.parts` happen together (for example 150% text and a German translation); each alone is fine. To look for these, run with `--combine smart` (same cost as the default) or `--combine all` (slow).
+
+## Android apps, no device
+
+- For Jetpack Compose or View screens, write a Robolectric test with `@GraphicsMode(GraphicsMode.Mode.NATIVE)` that calls `ResponsiveLint.sweep("Screen", state = "start") { render -> AppTheme(dark = render.theme == Theme.Dark) { Screen(fakeState) } }`. Use one call per state. Keep the test method's body a block, because JUnit 4 test methods must return nothing.
+- Run the tests, then `npx responsivelint android build/responsivelint --json report.json`.
+- Widths are dp. `fontScales` and `themes` say where a finding happens. `axis: "font"` means it breaks at only one font size. `tries` are Compose fixes. `evidence.screenshot` is the render to look at.
+- To silence a rule, use `Modifier.responsiveLintIgnore("rule")`. Add `Modifier.testTag` to the elements a finding names, so keys are readable.
+
 ## Fix it
 
 Load the skill each finding names in `skill.name` (`responsivelint-fix` says which covers which rule), or read the [rule guides](https://github.com/prajwalsouza/ResponsiveLint/tree/main/docs/rules). Fix the layout, then run the check again

@@ -6,6 +6,8 @@ import {chromium} from 'playwright';
 import {analyze} from '../core/analyze.js';
 import {serveFolder} from './server.js';
 import {recipe, START_WIDTH} from '../core/recipe.js';
+import {webVariants, stressFindings, stressAxes, comboVariant} from '../core/variants.js';
+import {allPoints, pairwise, smartSample, issueKey} from '../core/combine.js';
 
 export {START_WIDTH};
 
@@ -88,12 +90,110 @@ export async function check(target, options = {}) {
         try { if (await resize(state, w)) reloads.push(w); } catch (e) { log(`  ${state.label}: skipped ${w} px (${e.message.split('\n')[0]})`); continue; }
         await page.evaluate(() => scrollTo(0, 0)).catch(() => {});
         const snap = await page.evaluate(() => __ResponsiveLint.checkNow({revealSkipped: true}));
-        snapshots.push({state: {id: state.id, label: state.label}, width: w, findings: snap.findings, measures: snap.measures});
+        snapshots.push({state: {id: state.id, label: state.label}, width: w, findings: snap.findings, measures: snap.measures, pressure: snap.pressure});
       }
       log(`  ${state.label}: ${widths.length} widths${reloads.length ? ` (the page reloaded itself at ${reloads.join(', ')} px; each time it was opened again at that width; if findings appear just after those widths, raise --wait)` : ''}`);
     }
     const result = analyze(snapshots, {only: options.only, skip: options.skip, minConfidence: options.minConfidence});
-    for (const f of result.findings) f.replay = recipe(f, states, {url, route: options.route || null, storage: options.storage || {}, height});
+    // ---- stress: larger text, text spacing, longer text ----
+    const stress = options.stress ?? (options.mode !== 'quick');
+    if (stress) {
+      const variants = [...(await localeVariants(page, open, states[0], origin, options)), ...webVariants(options)];
+      const vWidths = spread(widths, options.stressWidths || 10);
+      const vStates = states.slice(0, 1 + (options.stressStates ?? 3));
+      const runs = [];
+      const cdp = await page.context().newCDPSession(page);
+      const fontSize = (pct) => cdp.send('Page.setFontSizes', {fontSizes: {standard: Math.round(16 * pct / 100), fixed: Math.round(13 * pct / 100)}}).catch(() => {});
+      const combine = options.combine || 'one';
+      // One page open per variant and state; every width in `ws` is measured in it.
+      const renderGroup = async (v, state, ws) => {
+        const snaps = [];
+        if (v.textSize) await fontSize(v.textSize);
+        if (v.headers) await page.setExtraHTTPHeaders(v.headers);
+        const target = v.href || url;
+        try {
+          const apply = () => page.evaluate((v) => __ResponsiveLint.applyVariant(v), v).catch(() => {});
+          try { await open(state, START_WIDTH, target); } catch { return snaps; }
+          await apply();
+          await settle();
+          const growth = await page.evaluate(() => __ResponsiveLint.growthMap()).catch(() => []);
+          for (const w of ws) {
+            try { if (await resize(state, w, target)) { await apply(); await settle(); } } catch { continue; }
+            await page.evaluate(() => scrollTo(0, 0)).catch(() => {});
+            const snap = await page.evaluate(() => __ResponsiveLint.checkNow({revealSkipped: true}));
+            snaps.push({state: {id: state.id, label: state.label}, width: w, findings: snap.findings, measures: [], growth, pressure: snap.pressure});
+          }
+        } finally { if (v.textSize) await fontSize(100); if (v.headers) await page.setExtraHTTPHeaders({}); }
+        return snaps;
+      };
+      let renders = 0;
+      const used = [...variants];
+      if (combine === 'one') {
+        log(`Stress: ${variants.map((v) => v.label).join(', ')} at ${vWidths.length} widths in ${vStates.length} state${vStates.length === 1 ? '' : 's'}…`);
+        for (const v of variants) {
+          const snaps = [];
+          for (const state of vStates) snaps.push(...await renderGroup(v, state, vWidths));
+          renders += snaps.length;
+          runs.push({variant: v, snapshots: snaps});
+        }
+      } else {
+        // Combinations: width × state × one level of each change (text size, spacing, longer text, items).
+        const axes = [{name: 'width', kind: 'width', levels: [...vWidths].sort((a, b) => b - a).map((w) => ({id: w}))},
+          {name: 'state', kind: 'category', levels: vStates.map((st) => ({id: st.id}))}, ...stressAxes(variants)];
+        const candidates = allPoints(axes);
+        const isBase = (p) => axes.every((a, i) => a.kind !== 'stress' || p[i] === 0);
+        const issuesOf = (snap) => [...new Set(snap.findings.map((f) => issueKey(snap.state.id, f)))];
+        const known = snapshots.filter((sn) => vWidths.includes(sn.width) && vStates.some((st) => st.id === sn.state.id))
+          .map((sn) => ({point: [axes[0].levels.findIndex((l) => l.id === sn.width), vStates.findIndex((st) => st.id === sn.state.id), ...axes.slice(2).map(() => 0)], issues: issuesOf(sn), pressure: sn.pressure}));
+        const byVariant = new Map();
+        const poolOut = [...known];
+        const evaluate = async (points) => {
+          const groups = new Map();
+          points.forEach((p, i) => { const v = comboVariant(axes, p); const k = v.id + '@' + p[1]; if (!groups.has(k)) groups.set(k, {v, state: vStates[p[1]], items: []}); groups.get(k).items.push({p, i}); });
+          const out = new Array(points.length).fill(null).map(() => []);
+          for (const {v, state, items} of groups.values()) {
+            const snaps = await renderGroup(v, state, items.map(({p}) => axes[0].levels[p[0]].id));
+            renders += snaps.length;
+            if (!byVariant.has(v.id)) { byVariant.set(v.id, {variant: v, snapshots: []}); if (!used.includes(v)) used.push(v); }
+            byVariant.get(v.id).snapshots.push(...snaps);
+            for (const {p, i} of items) { const sn = snaps.find((x) => x.width === axes[0].levels[p[0]].id); out[i] = {issues: sn ? issuesOf(sn) : [], pressure: sn?.pressure}; poolOut.push({point: p, ...out[i]}); }
+          }
+          return out;
+        };
+        const oneCount = variants.length * vWidths.length * vStates.length;
+        if (combine === 'all') {
+          const pts = candidates.filter((p) => !isBase(p));
+          log(`Stress, every combination: ${pts.length} renders (${axes.slice(2).map((a) => a.levels.length).join(' × ')} changes × ${vWidths.length} widths × ${vStates.length} states)…`);
+          for (let i = 0; i < pts.length; i += 200) { await evaluate(pts.slice(i, i + 200)); log(`  ${Math.min(i + 200, pts.length)} / ${pts.length}`); }
+        } else if (combine === 'pairs') {
+          const pts = pairwise(axes, candidates, {include: known.map((k) => k.point)}).filter((p) => !isBase(p));
+          log(`Stress, every pair of changes: ${pts.length} renders…`);
+          await evaluate(pts);
+        } else if (combine === 'smart') {
+          const budget = options.budget || oneCount;
+          log(`Stress, smart sampling: up to ${budget} renders of ${candidates.length - known.length} combinations…`);
+          const res = await smartSample({axes, candidates, evaluate, budget, known, stateAxis: 1, seed: options.seed || 1});
+          log(`  ${res.spent} renders, ${res.issues} problems seen${res.stopped === 'converged' ? ' (nothing left worth rendering)' : ''}.`);
+        } else throw new Error(`Unknown --combine mode "${combine}": use one, pairs, all or smart.`);
+        runs.push(...byVariant.values());
+        if (options.pool) {
+          const {writeFile} = await import('node:fs/promises');
+          await writeFile(options.pool, JSON.stringify({axes: axes.map((a) => ({...a, levels: a.levels.map(({variant, ...l}) => l)})), stateAxis: 1, pool: poolOut}));
+          log(`Wrote the rendered combinations to ${options.pool}.`);
+        }
+      }
+      const found = stressFindings(snapshots.filter((s) => vStates.some((st) => st.id === s.state.id)), runs, {only: options.only, skip: options.skip});
+      result.findings.push(...found);
+      result.stress = {combine, renders, variantsFull: used, variants: variants.map(({id, family, label, amount, grade}) => ({id, family, label, amount, grade})), widths: vWidths, states: vStates.map((s) => s.id)};
+      log(`Stress: ${found.length} finding${found.length === 1 ? '' : 's'} that the page's own text does not cause.`);
+    }
+    const variantOf = new Map((result.stress?.variantsFull || []).map((v) => [v.id, v]));
+    for (const f of result.findings) {
+      f.replay = recipe(f, states, {url, route: options.route || null, storage: options.storage || {}, height});
+      // A stress finding is repeated with its variant: the text size, spacing or longer text it took.
+      if (f.variant && variantOf.has(f.variant.id)) f.replay.variant = variantOf.get(f.variant.id);
+    }
+    if (result.stress) delete result.stress.variantsFull;
     // ---- evidence screenshots ----
     if (options.evidence) {
       for (const f of result.findings.slice(0, options.evidence)) {
@@ -218,6 +318,44 @@ export async function openBrowser({url, origin, height = 900, storage, timing = 
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Languages whose text usually runs longest compared with English, most first.
+const LONG_LANGUAGES = ['de', 'fi', 'nl', 'ru', 'fr', 'pl', 'el'];
+const LANGUAGE_NAMES = {de: 'German', fi: 'Finnish', nl: 'Dutch', ru: 'Russian', fr: 'French', pl: 'Polish', el: 'Greek'};
+
+/**
+ * Real translations, where the app ships them: same-origin <link rel=alternate hreflang> pages, or a page that
+ * answers Accept-Language with other text. The two longest languages are swept.
+ */
+async function localeVariants(page, open, state, origin, options) {
+  if (options.longerText === false || options.locales === false) return [];
+  const want = options.locales || LONG_LANGUAGES;
+  const out = [];
+  const alts = await page.evaluate(() => [...document.querySelectorAll('link[rel=alternate][hreflang]')].map((l) => ({lang: l.hreflang.toLowerCase(), href: l.href}))).catch(() => []);
+  for (const lang of want) {
+    if (out.length >= 2) break;
+    const alt = alts.find((a) => a.lang === lang || a.lang.startsWith(lang + '-'));
+    if (alt && new URL(alt.href).origin === origin) out.push({id: 'locale-' + lang, family: 'longer-text', grade: 'warning', order: 0, href: alt.href, label: `the ${LANGUAGE_NAMES[lang] || lang} page`, amount: LANGUAGE_NAMES[lang] || lang});
+  }
+  if (out.length) return out;
+  // No alternates: does the server answer Accept-Language?
+  const text = () => page.evaluate(() => [document.documentElement.lang, document.body.innerText.slice(0, 4000)]).catch(() => ['', '']);
+  const [, base] = await text();
+  for (const lang of want.slice(0, 3)) {
+    if (out.length >= 2) break;
+    await page.setExtraHTTPHeaders({'Accept-Language': lang});
+    try { await open(state, START_WIDTH); } catch { continue; } finally { await page.setExtraHTTPHeaders({}); }
+    const [htmlLang, body] = await text();
+    if (body !== base && (htmlLang || '').toLowerCase().startsWith(lang)) out.push({id: 'locale-' + lang, family: 'longer-text', grade: 'warning', order: 0, headers: {'Accept-Language': lang}, label: `${LANGUAGE_NAMES[lang] || lang} (Accept-Language)`, amount: LANGUAGE_NAMES[lang] || lang});
+  }
+  return out;
+}
+
+/** n widths spread evenly across the list, ends included. */
+export function spread(list, n) {
+  if (list.length <= n) return [...list];
+  return [...new Set(Array.from({length: n}, (_, i) => list[Math.round(i * (list.length - 1) / (n - 1))]))];
+}
 
 export function range(from, to, step) { const out = []; for (let w = from; w <= to; w += step) out.push(w); if (out[out.length - 1] !== to) out.push(to); return out; }
 

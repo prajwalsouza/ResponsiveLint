@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Closed details</title>
+<style>
+  body { font: 15px/1.4 Arial, Helvetica, sans-serif; margin: 0; padding: 8px; }
+  .card { border: 1px solid #ccc; padding: 8px; max-width: 520px; }
+  /* A grid row whose height is fixed: closed details content still has line boxes in Chrome. */
+  .row { display: grid; grid-template-rows: 24px auto; }
+  details p { margin: 0; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="row">
+      <details id="closed"><summary>Where it sits</summary><p id="passage">A Test Paper About Selections, Test Author, November 25, 2026. The passage holds the cited sentence, <mark>structured markup made that possible on the web [1, 2]</mark>, and the sentences around it, long enough to run past the summary line and under the rows that follow it.</p></details>
+      <div class="actions">Cites · Trace · Link a source · File under · Remove</div>
+    </div>
+    <p>[1] D. Raggett. HTML 4.01 Specification. W3C, 1999.</p>
+  </div>
+  <div class="card">
+    <details open id="opened"><summary>Open section</summary><p id="open-passage">Open details text is drawn and measured like any other text.</p></details>
+  </div>
+</body>
+</html>

@@ -11,7 +11,7 @@ most likely first, in `tries`. Load only the skills the report names:
 | Rules | Skill |
 | --- | --- |
 | text-overlap | [responsivelint-fix-overlap](../responsivelint-fix-overlap/SKILL.md) |
-| squashed-text, clipped-text, width-outlier | [responsivelint-fix-cramped-text](../responsivelint-fix-cramped-text/SKILL.md) |
+| squashed-text, broken-word, clipped-text, width-outlier | [responsivelint-fix-cramped-text](../responsivelint-fix-cramped-text/SKILL.md) |
 | page-overflow | [responsivelint-fix-overflow](../responsivelint-fix-overflow/SKILL.md) |
 | hidden-control, disappears-in-band | [responsivelint-fix-controls](../responsivelint-fix-controls/SKILL.md) |
 

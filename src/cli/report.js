@@ -15,10 +15,12 @@ export function terminalReport(r) {
   out.push('');
   for (const f of r.findings) {
     const mark = f.severity === 'error' ? red('✖') : f.severity === 'warning' ? yellow('▲') : dim('·');
-    const el = f.elements[0];
+    const el = f.elements[0] || {key: 'body', text: ''};
     out.push(`${mark} ${bold(f.rule)}  ${f.title}${f.everyWidth ? dim('  (at every width)') : ''}  ${dim(f.confidence + ' confidence')}`);
     out.push(`  ${dim('element')}   ${el.text ? `"${el.text}"  ` : ''}${dim(el.key)}`);
     if (f.elements[1]) out.push(`  ${dim('and')}       ${f.elements[1].text ? `"${f.elements[1].text}"  ` : ''}${dim(f.elements[1].key)}`);
+    if (f.variant) out.push(`  ${dim('with')}      ${f.variant.label}${f.variant.amount && !f.variant.label.includes(f.variant.amount) ? ` (${f.variant.amount})` : ''} · ${f.underlying}`);
+    if (f.repeated) out.push(`  ${dim('repeated')}  ${f.repeated} items like it: ${f.others.map((e) => e?.text).filter(Boolean).join(' · ').slice(0, 90)}`);
     out.push(`  ${dim('where')}     ${fmtBands(f.bands)}${f.states.length ? ` · ${f.states.join(' · ')}` : ''}`);
     if (f.measured) out.push(`  ${dim('measured')}  ${fmt(f.measured)}${f.expected ? `   ${dim('neighbours')} ${fmt(f.expected)}` : ''}`);
     out.push(`  ${dim('why')}       ${f.why}`);
@@ -54,6 +56,8 @@ export function htmlReport(r) {
       <div class="ruler">${ruler(f)}</div>
       <dl>
         <dt>Element</dt><dd>${f.elements.map((e) => `${e.text ? `“${esc(e.text)}” ` : ''}<code>${esc(e.key)}</code>`).join('<br>')}</dd>
+        ${f.variant ? `<dt>With</dt><dd>${esc(f.variant.label)}${f.variant.amount && !f.variant.label.includes(f.variant.amount) ? ` (${esc(f.variant.amount)})` : ''} · <code>${esc(f.underlying)}</code></dd>` : ''}
+        ${f.repeated ? `<dt>Repeated</dt><dd>${f.repeated} items like it</dd>` : ''}
         <dt>Where</dt><dd>${esc(fmtBands(f.bands))}${f.states.length ? ' · ' + f.states.map(esc).join(' · ') : ''}</dd>
         ${f.measured ? `<dt>Measured</dt><dd>${esc(fmt(f.measured))}${f.expected ? ` <span class="muted">· neighbours ${esc(fmt(f.expected))}</span>` : ''}</dd>` : ''}
         <dt>Why</dt><dd>${esc(f.why)}</dd>

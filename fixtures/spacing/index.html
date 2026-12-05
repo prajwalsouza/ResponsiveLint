@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spacing</title>
+<style>
+  body { font: 16px/1.5 Arial, Helvetica, sans-serif; margin: 0; padding: 16px; }
+  h1 { font-size: 1.4rem; margin: 0 0 16px; }
+  section { margin: 0 0 32px; }
+  /* 1. Text past its padding: the badge is narrowed below 600 px but its text does not wrap. */
+  .badge { display: inline-block; width: 160px; padding: 4px 12px; border: 1px solid #889; white-space: nowrap; }
+  /* 2. Off centre: a fixed-height button whose top padding grows below 600 px. */
+  .btn { display: inline-block; box-sizing: border-box; height: 40px; padding: 9px 16px; line-height: 20px; border: 1px solid #889; }
+  /* 3. Almost aligned: one card picks up a 3 px margin below 600 px. */
+  .card { border: 1px solid #ccd; padding: 8px 12px; margin: 0 0 12px; }
+  /* 4. Uneven: one list item gets its own margin below 600 px. */
+  .item { margin: 0 0 16px; }
+  /* 5. Proximity: below 600 px the entries close up while title and summary drift apart. */
+  .entry { margin: 0 0 28px; }
+  .entry h3 { font-size: 1rem; margin: 0; }
+  .entry p { margin: 4px 0 0; }
+  @media (max-width: 600px) {
+    .badge { width: 72px; }
+    .btn { padding-top: 15px; padding-bottom: 3px; }
+    #card-b { margin-left: 3px; }
+    #item-3 { margin-bottom: 44px; }
+    .entry { margin-bottom: 6px; }
+    .entry p { margin-top: 16px; }
+  }
+</style>
+</head>
+<body>
+  <h1>Spacing</h1>
+  <section><span class="badge" id="badge">Synchronised</span></section>
+  <section><span class="btn" id="btn">Save</span></section>
+  <section>
+    <div class="card" id="card-a">First card</div>
+    <div class="card" id="card-b">Second card</div>
+    <div class="card" id="card-c">Third card</div>
+  </section>
+  <section>
+    <div class="item" id="item-1">Apples</div>
+    <div class="item" id="item-2">Pears</div>
+    <div class="item" id="item-3">Plums</div>
+    <div class="item" id="item-4">Cherries</div>
+    <div class="item" id="item-5">Figs</div>
+  </section>
+  <section>
+    <div class="entry"><h3>Monday</h3><p>Planning and reading.</p></div>
+    <div class="entry"><h3>Tuesday</h3><p>Writing the methods.</p></div>
+    <div class="entry"><h3>Wednesday</h3><p>Analysis and figures.</p></div>
+  </section>
+</body>
+</html>

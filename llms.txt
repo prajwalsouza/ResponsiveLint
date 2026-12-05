@@ -6,13 +6,15 @@
 - [Run a check](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint/SKILL.md) explains how to run the command and read findings.
 - [Fix findings](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint-fix/SKILL.md) explains how to work through a report and which fix skill to load.
 - [Fix overlapping text](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint-fix-overlap/SKILL.md): text-overlap.
-- [Fix squeezed or cut-off text](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint-fix-cramped-text/SKILL.md): squashed-text, clipped-text, width-outlier.
+- [Fix squeezed or cut-off text](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint-fix-cramped-text/SKILL.md): squashed-text, broken-word, clipped-text, width-outlier.
 - [Fix sideways scrolling](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint-fix-overflow/SKILL.md): page-overflow.
+- [Fix layouts that break when text grows](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint-fix-text-growth/SKILL.md): larger-text, text-spacing, longer-text.
+- [Fix lists, scroll fades and scroll edges](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint-fix-scroll-edges/SKILL.md): more-items, list-overflow, empty-list, scroll-fade, last-item-covered.
 - [Fix invisible or missing controls](https://github.com/prajwalsouza/ResponsiveLint/blob/main/agents/skills/responsivelint-fix-controls/SKILL.md): hidden-control, disappears-in-band.
 
 ## Run a check
 
-- Use Node.js 20 or newer. Install Chromium with `npx playwright install chromium` if the command cannot find it. For ResponsiveLint 0.2.0 run via `npx` alone, use `npx --yes --package=playwright@1.59.1 playwright install chromium` to match its browser version.
+- Use Node.js 20 or newer. Install Chromium with `npx playwright install chromium` if the command cannot find it. For ResponsiveLint 0.3.0 run via `npx` alone, use `npx --yes --package=playwright@1.59.1 playwright install chromium` to match its browser version.
 - Start the site's dev server and run `npx responsivelint http://localhost:5173 --json report.json`.
 - A built site folder also works, for example `npx responsivelint ./dist --html report.html`.
 - Normal mode checks 320 to 1920 px in 48 px steps and up to eight extra states. Aggressive mode uses 24 px steps and up to 20 extra states. Quick mode checks four widths and the starting state only. Set `--step 1` to check every whole-pixel width in the selected range.
@@ -22,11 +24,25 @@
 - From Node, use `import {check} from 'responsivelint'; const report = await check(url)`.
 - For slow apps, `--click-wait 2000` waits longer after each click and `--pace 1000` keeps page loads and clicks at least a second apart. `--wait` pauses after load and `--click-timeout` sets how long to wait for a control. The script tag takes `data-wait`, `data-click-wait`, `data-click-timeout` and `data-pace`.
 
+## Larger text, longer text and more items
+
+- In normal and aggressive mode, after the width sweep, ResponsiveLint changes its own copy of the page and sweeps 10 widths again. It reports only what the page as it is does not have. The changes are browser text size 125/150/200% (`larger-text`), WCAG 1.4.12 spacing (`text-spacing`), real hreflang or Accept-Language pages, pseudo-translation grown by length and the longest sibling's text (`longer-text`), and 0/1/3/50/500 list items (`more-items`).
+- Each finding has `underlying` (the problem it causes) and `variant.amount` (`150%`, `+40%`, `German`, `50 items`). Extreme growth and 0-item findings are `info`. Replay repeats the change. Use `--no-stress`, `--text-sizes`, `--locales` and `--stress-states` to tune it.
+- `--combine one|pairs|all|smart` sets how changes combine (default `one`: each alone). `smart` spends `--budget` renders (default: as many as `one`) where combinations are likely to break, and reports problems only a combination causes as `combined-stress`, naming every change in `variant.parts`.
+- Lists and scroll edges are checked at every width: `list-overflow`, `scroll-fade` (`measured.problem` and `measured.edge`), and `last-item-covered`.
+
 ## Replay a finding
 
 - `npx responsivelint <url> --replay` checks, then steps through the findings in a visible browser. `npx responsivelint replay report.json [base-url]` replays a saved report.
 - In the page, `data-ui="replay"` (with `data-report="report.json"` for a command-line report) or `await ResponsiveLint.replay(findings)` shows each finding in a frame at its width.
 - Each step loads the page fresh at `replay.startWidth`, sets `replay.storage`, repeats the clicks in `replay.actions`, sets `replay.width` and outlines the element with a label.
+
+## Android, no device
+
+- The Kotlin library in `android/responsivelint-android` renders real Compose or View screens in a Robolectric test (`@GraphicsMode(NATIVE)`), with no emulator or phone. `ResponsiveLint.sweep("Screen", state = "start") { render -> AppTheme(dark = render.theme == Theme.Dark) { Screen() } }` writes one JSON snapshot and PNG per width, font scale and theme. The defaults are 320–1280 dp, font scale 0.85–2, and light and dark.
+- `npx responsivelint android build/responsivelint --json report.json --html report.html` runs the shared rules. Findings give `widths` in dp, `fontScales`, `themes`, Compose `tries`, `evidence.screenshot` and `suppress` as `Modifier.responsiveLintIgnore("rule")`. `axis: "font"` marks a break found along font scale.
+- `Sweep(locales = listOf("", "en-rXA"))` and `Sweep(itemCounts = listOf(null, 0, 1, 50))` (read `render.items` in the content) add longer-text and more-items variants.
+- States are test steps; there is no tapping, navigation or live data. Flutter and React Native are not covered. `hidden-control` works for Views only. The snapshot format is in `docs/snapshot-format.md`.
 
 ## Read and fix findings
 
@@ -36,6 +52,7 @@ Reproduce it from `replay`: load `url` at `startWidth`, apply `storage`, click e
 
 - [text-overlap](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/text-overlap.md) finds visible text drawn over other text.
 - [squashed-text](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/squashed-text.md) finds text with about one word per line.
+- [broken-word](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/broken-word.md) finds a word split across lines because its box is narrower than the word.
 - [clipped-text](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/clipped-text.md) finds text partly hidden by its box.
 - [page-overflow](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/page-overflow.md) names the element that makes the page scroll sideways.
 - [hidden-control](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/rules/hidden-control.md) finds controls that are fully transparent at rest.

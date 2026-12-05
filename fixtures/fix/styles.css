@@ -1,0 +1,29 @@
+body {
+  font: 16px/1.5 Arial, Helvetica, sans-serif;
+  margin: 0;
+  padding: 8px;
+}
+
+.note {
+  height: 26px;
+  overflow: hidden;
+  border: 1px solid #ccc;
+  padding: 2px 6px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.meta {
+  white-space: nowrap;
+  color: #555;
+}
+
+.banner {
+  width: 560px;
+  background: #eef;
+  padding: 8px;
+}
