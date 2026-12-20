@@ -12,7 +12,7 @@ In Xcode, choose **File → Add Package Dependencies**. Paste this address into 
 https://github.com/prajwalsouza/ResponsiveLint.git
 ```
 
-Choose a revision containing 0.3.1 and click **Add Package**. For a local checkout, use **Add Local** and select the folder containing `Package.swift`, one level above `ios`.
+Choose a revision containing 0.3.2 and click **Add Package**. For a local checkout, use **Add Local** and select the folder containing `Package.swift`, one level above `ios`.
 
 If your app has no UI test target, choose **File → New → Target → iOS UI Testing Bundle** and select your app. Assign the package products in the target settings under **General → Frameworks, Libraries, and Embedded Content** or **Build Phases → Link Binary With Libraries**.
 

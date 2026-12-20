@@ -16,7 +16,7 @@
 
 ## Run a check
 
-- Use Node.js 20 or newer. Install Chromium with `npx playwright install chromium` if the command cannot find it. For ResponsiveLint 0.3.1 run via `npx` alone, use `npx --yes --package=playwright@1.66.1 playwright install chromium` to match its browser version.
+- Use Node.js 20 or newer. Install Chromium with `npx playwright install chromium` if the command cannot find it. For ResponsiveLint 0.3.2 run via `npx` alone, use `npx --yes --package=playwright@1.66.1 playwright install chromium` to match its browser version.
 - Start the site's dev server and run `npx responsivelint http://localhost:5173 --json report.json`.
 - A built site folder also works, for example `npx responsivelint ./dist --html report.html`.
 - Normal mode checks 320 to 1920 px in 48 px steps and up to eight extra states. Aggressive mode uses 24 px steps and up to 20 extra states. Quick mode checks four widths and the starting state only. Set `--step 1` to check every whole-pixel width in the selected range.

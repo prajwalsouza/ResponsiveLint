@@ -45,7 +45,7 @@ Exit code `0` means no findings met the failure threshold. Code `1` means the re
 For a website, add this script to a local development page. The URL loads the browser build from npm through jsDelivr.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/responsivelint@0.3.1/dist/responsivelint.js" data-ui data-sweep></script>
+<script src="https://cdn.jsdelivr.net/npm/responsivelint@0.3.2/dist/responsivelint.js" data-ui data-sweep></script>
 ```
 
 - Findings appear once each in DevTools with a reference to the affected element.
@@ -72,8 +72,8 @@ The first command checks the page, prints the report and then starts the replay.
 In the page, the replay shows each step in a visible copy of the page, in a frame set to the finding's width and scaled down when it is wider than the window.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/responsivelint@0.3.1/dist/responsivelint.js" data-ui="replay" data-sweep></script>
-<script src="https://cdn.jsdelivr.net/npm/responsivelint@0.3.1/dist/responsivelint.js" data-ui="replay" data-report="/report.json"></script>
+<script src="https://cdn.jsdelivr.net/npm/responsivelint@0.3.2/dist/responsivelint.js" data-ui="replay" data-sweep></script>
+<script src="https://cdn.jsdelivr.net/npm/responsivelint@0.3.2/dist/responsivelint.js" data-ui="replay" data-report="/report.json"></script>
 ```
 
 - `data-ui="replay"` starts the replay once the page's own check, and the sweep when asked for, has finished. The `data-ui` panel also has a Replay button.
@@ -177,7 +177,7 @@ jobs:
       - run: |
           npm run dev &
           curl --fail --retry 15 --retry-connrefused --retry-delay 1 http://localhost:5173 > /dev/null
-          npx --yes responsivelint@0.3.1 http://localhost:5173 --html report.html
+          npx --yes responsivelint@0.3.2 http://localhost:5173 --html report.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
