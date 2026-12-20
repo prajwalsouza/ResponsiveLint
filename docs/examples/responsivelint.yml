@@ -1,0 +1,21 @@
+name: Check layouts
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - uses: prajwalsouza/ResponsiveLint@v0.3.2
+        with:
+          start: npm run dev
+          wait-on: http://localhost:5173
+          target: http://localhost:5173
+          sizes: '360,720,1280'
+          fail-on-findings: 'yes'
+          version: '0.3.2'

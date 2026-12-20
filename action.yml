@@ -1,0 +1,74 @@
+name: ResponsiveLint
+description: Check a website at different widths and save an HTML report.
+inputs:
+  target:
+    description: Local or test address, or a folder with the built site.
+    required: true
+  start:
+    description: Trusted Bash command to start the site on the runner.
+    required: false
+  wait-on:
+    description: Local or test address to wait for. Defaults to the target when starting a site.
+    required: false
+  sizes:
+    description: Comma-separated widths in pixels. Leave empty for the usual sweep.
+    required: false
+  fail-on-findings:
+    description: 'Fail the step for any finding (yes or no).'
+    default: 'yes'
+  version:
+    description: Published ResponsiveLint version on npm.
+    default: '0.3.2'
+outputs:
+  findings:
+    description: Number of findings.
+    value: ${{ steps.check.outputs.findings }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - name: Install ResponsiveLint
+      id: install
+      shell: bash
+      env:
+        RL_VERSION: ${{ inputs.version }}
+      run: |
+        if [[ ! "$RL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
+          echo "Give a version such as 0.3.2."
+          exit 1
+        fi
+        dir=$(mktemp -d "$RUNNER_TEMP/responsivelint.XXXXXXXX")
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+        cd "$dir"
+        npm install --prefix "$dir" --no-save --ignore-scripts --no-audit --no-fund "responsivelint@$RL_VERSION"
+        node -p '"playwright=" + require("playwright/package.json").version' >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/responsivelint-browsers
+        key: responsivelint-${{ runner.os }}-${{ runner.arch }}-${{ steps.install.outputs.playwright }}
+    - name: Install Chromium
+      shell: bash
+      env:
+        RL_DIR: ${{ steps.install.outputs.dir }}
+        PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/responsivelint-browsers
+      run: '"$RL_DIR/node_modules/.bin/playwright" install --with-deps chromium'
+    - name: Check the site
+      id: check
+      shell: bash
+      env:
+        RL_DIR: ${{ steps.install.outputs.dir }}
+        PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/responsivelint-browsers
+        RL_TARGET: ${{ inputs.target }}
+        RL_START: ${{ inputs.start }}
+        RL_WAIT: ${{ inputs.wait-on }}
+        RL_SIZES: ${{ inputs.sizes }}
+        RL_FAIL: ${{ inputs.fail-on-findings }}
+      run: node "$GITHUB_ACTION_PATH/scripts/action.mjs"
+    - uses: actions/upload-artifact@v4
+      if: always() && steps.check.outputs.findings != ''
+      with:
+        name: responsivelint-report
+        path: ${{ steps.install.outputs.dir }}/report.html
+        if-no-files-found: error

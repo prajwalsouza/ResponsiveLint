@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2
+
+- Works on Ubuntu 26.04, which GitHub now uses for new runs. Playwright is now 1.66.1, so install Chromium once more.
+- Check a built folder or a running site in GitHub Actions. Each run shows a short summary and saves the HTML report, even when findings fail the step.
+- Install the existing guides as a Claude Code plugin. Context7 can also find the README, docs and guides.
+
 ## 0.3.1
 
 iOS checks skip ambiguous taps and keep device and simulated captures separate. Reports use the lowest contrast reading, flag broken snapshot files and respect ignore markers and stress filters. Invalid command options now stop with a short message.

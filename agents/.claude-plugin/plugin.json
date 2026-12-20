@@ -1,0 +1,7 @@
+{
+  "name": "responsivelint",
+  "description": "Find and fix layout mistakes on websites, Android and iPhone.",
+  "version": "0.3.2",
+  "author": { "name": "Prajwal DSouza" },
+  "skills": "./skills/"
+}

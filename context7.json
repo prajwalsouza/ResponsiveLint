@@ -1,0 +1,7 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "ResponsiveLint",
+  "description": "Check websites, Android and iPhone layouts at different screen and text sizes.",
+  "folders": ["README.md", "docs", "agents/skills", "android/README.md", "ios/README.md"],
+  "excludeFolders": ["fixtures", "Fixture", "test", "tests", "example", "images"]
+}

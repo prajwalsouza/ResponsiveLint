@@ -1,0 +1,31 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+  action:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        id: shop
+        with:
+          target: docs/example
+          sizes: '360,720,1280'
+          fail-on-findings: 'no'
+          version: '0.3.1'
+      - name: The shop has mistakes on purpose
+        shell: bash
+        env:
+          FINDINGS: ${{ steps.shop.outputs.findings }}
+        run: test "$FINDINGS" -gt 0

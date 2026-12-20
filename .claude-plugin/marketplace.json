@@ -1,0 +1,12 @@
+{
+  "name": "responsivelint",
+  "owner": { "name": "Prajwal DSouza" },
+  "metadata": { "description": "Guides for finding and fixing layout mistakes with ResponsiveLint." },
+  "plugins": [
+    {
+      "name": "responsivelint",
+      "source": "./agents",
+      "description": "Check layouts at different screen sizes and follow a guide for each finding."
+    }
+  ]
+}

@@ -173,7 +173,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npx --yes --package=playwright@1.59.1 playwright install --with-deps chromium
+      - run: npx --yes --package=playwright@1.66.1 playwright install --with-deps chromium
       - run: |
           npm run dev &
           curl --fail --retry 15 --retry-connrefused --retry-delay 1 http://localhost:5173 > /dev/null

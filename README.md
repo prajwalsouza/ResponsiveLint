@@ -33,7 +33,7 @@ Open `report.html`. Each finding names the element, shows the sizes where it bre
 A folder works too: `npx responsivelint ./dist --html report.html`.
 
 > [!TIP]
-> If Chromium is missing, install it once: `npx --yes --package=playwright@1.59.1 playwright install chromium`
+> If Chromium is missing, install it once: `npx --yes --package=playwright@1.66.1 playwright install chromium`
 
 > [!IMPORTANT]
 > The check clicks things to open menus. Use test data.
@@ -73,6 +73,34 @@ The [Android guide](https://github.com/prajwalsouza/ResponsiveLint/blob/main/and
 - **[Get fixes that were tested.](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/fix.md)** Add `--fix suggest` for a website. It tries a fix, checks the page again and writes a patch if it helped. Your files stay as they are.
 - **[Run it on every push.](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/websites.md#use-in-ci)** A ready workflow for GitHub Actions.
 - **[Let your coding agent fix things.](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/agents.md)** Every finding names a short guide the agent can load.
+
+## In GitHub Actions
+
+After you build your site, add this step to your Ubuntu job:
+
+```yaml
+- uses: prajwalsouza/ResponsiveLint@v0.3.2
+  with:
+    target: ./dist
+    sizes: '360,720,1280'
+    fail-on-findings: 'no'
+```
+
+Open the run to see the summary and download **responsivelint-report**. Leave out `sizes` for the usual sweep. Change `no` to `yes` to fail the step on any finding. If your site needs a server, [copy this workflow](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/examples/responsivelint.yml).
+
+## With a coding agent
+
+In Claude Code, install the [guides](https://github.com/prajwalsouza/ResponsiveLint/blob/main/docs/agents.md) and ask it to check your site:
+
+```text
+/plugin marketplace add prajwalsouza/ResponsiveLint
+/plugin install responsivelint@responsivelint
+```
+
+```text
+Check http://localhost:5173 with ResponsiveLint. Show me the first finding,
+follow the guide it names, then check the same widths again.
+```
 
 ## Good to know
 
