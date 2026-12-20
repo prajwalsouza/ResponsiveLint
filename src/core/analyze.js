@@ -8,11 +8,15 @@ const REPO = 'https://github.com/prajwalsouza/ResponsiveLint/blob/main/';
  * Each finding names its skill by name, by path inside the package and by URL.
  */
 export const FIX_SKILLS = {
+  'responsivelint-fix-icons': {title: 'Fix icons that do not match their group or their text', rules: ['icon-size-inconsistency', 'icon-misaligned']},
   'responsivelint-fix-overlap': {title: 'Fix text drawn over other text', rules: ['text-overlap']},
   'responsivelint-fix-cramped-text': {title: 'Fix text that is squeezed or cut off', rules: ['squashed-text', 'broken-word', 'clipped-text', 'width-outlier']},
   'responsivelint-fix-overflow': {title: 'Fix a page that scrolls sideways', rules: ['page-overflow']},
   'responsivelint-fix-controls': {title: 'Fix controls that are invisible or go missing', rules: ['hidden-control', 'disappears-in-band']},
-  'responsivelint-fix-spacing': {title: 'Fix padding, alignment and spacing', rules: ['text-past-padding', 'off-center-text', 'near-miss-alignment', 'uneven-spacing', 'proximity']},
+  'responsivelint-fix-spacing': {title: 'Fix padding, alignment and spacing', rules: ['text-past-padding', 'off-center-text', 'near-miss-alignment', 'uneven-spacing', 'proximity', 'off-scale-spacing', 'inconsistent-pair-gap']},
+  'responsivelint-fix-touch': {title: 'Fix tap targets that are too small', rules: ['small-tap-target', 'tap-padding-in-layout']},
+  'responsivelint-fix-insets': {title: 'Fix content under the safe area or the keyboard', rules: ['under-safe-area', 'under-keyboard']},
+  'responsivelint-fix-contrast': {title: 'Fix text with too little contrast', rules: ['low-contrast']},
   'responsivelint-fix-text-growth': {title: 'Fix layouts that break when text grows', rules: ['larger-text', 'text-spacing', 'longer-text', 'combined-stress']},
   'responsivelint-fix-scroll-edges': {title: 'Fix lists, scroll fades and scroll edges', rules: ['more-items', 'list-overflow', 'empty-list', 'scroll-fade', 'last-item-covered']},
 };
@@ -25,6 +29,13 @@ export const skillFor = (rule) => {
 
 // `tries` lists the usual causes, most likely first, each with the change that usually fixes it.
 export const RULES = {
+  'icon-size-inconsistency': {pack: 'icons', severity: 'warning', confidence: 'high', title: 'An icon does not match the size or weight of its group',
+    why: 'Icons that sit together (one row, toolbar or group) or play the same role across a screen should look one size and one weight; one whose drawn glyph is bigger, smaller, heavier, bolder or lighter reads as a mistake.',
+    tries: [
+      'The odd icon is sized on its own (a different width and height, font-size or viewBox): give every icon in the group the same box, for example one icon size token (width and height 20px) on all of them.',
+      'The icon comes from another set or another weight (filled among outlined, a 2px stroke among 1.5px): use the same icon set and weight, or set the same stroke-width on all of them.',
+      'The glyph is drawn larger inside its box (a different viewBox or padding in the file): normalise the artwork, or scale it to match the others optically.',
+    ]},
   'text-overlap': {pack: 'text', severity: 'error', confidence: 'high', title: 'Text covers other text',
     why: 'Two pieces of visible text are drawn in the same place, so neither can be read.',
     tries: [
@@ -183,10 +194,67 @@ export const RULES = {
       'Hide the fade at the end of the scroll.',
       'A fixed or sticky bar sits over the end of the page: add padding-bottom to the page as tall as the bar.',
     ]},
+  // Native rules (iOS today; any adapter that fills the fields can use them). See src/ios/rules.js.
+  'inconsistent-pair-gap': {pack: 'tokens', severity: 'warning', confidence: 'medium', title: 'The same kind of pair uses different gaps',
+    why: 'Pairs of the same kind (icon and label, checkbox and text, avatar and name, value and chevron) should use one gap everywhere, on this screen and across screens; one that is wider or tighter looks like a mistake and breaks the rhythm.',
+    tries: [
+      'Rows set their own gap (a margin or gap here, another there): take it from one spacing token shared by every row of that kind.',
+      'The icons have different box sizes, so the same gap looks different: give the icons one box size.',
+      'A default gap is mixed with explicit ones: set it explicitly everywhere.',
+    ]},
+  'tap-padding-in-layout': {pack: 'touch', severity: 'warning', confidence: 'medium', title: 'A tap target\'s padding adds visible space to the layout',
+    why: 'The hit area should be larger than the glyph without moving anything: when the padding that makes a 44-point target takes space in the layout, the visible gap between the glyph and its neighbour becomes the declared gap plus that padding.',
+    tries: [
+      'The hit area is padding or a fixed size on the element that lays out: keep the laid-out box the size of the glyph and extend only the clickable area (a pseudo-element with negative inset, or negative margins that cancel the padding).',
+      'Lay out the row by the visible glyphs and let the hit areas overlap the gaps.',
+      'If the padding is meant to be seen, reduce the gap so padding plus gap equals the designed spacing.',
+    ]},
+  'small-tap-target': {pack: 'touch', severity: 'warning', confidence: 'high', title: 'A tap target is smaller than 44 × 44 pt',
+    why: 'Controls smaller than 44 × 44 points are hard to hit, especially for people with tremors or large fingers (Apple HIG; WCAG 2.5.5 asks for 44 CSS px).',
+    tries: [
+      'The control is only as big as its icon or text: give it a minimum size of 44 × 44 (min-width and min-height, or padding), keeping the icon the same size.',
+      'The hit area can be larger than what is drawn: extend it with padding or a larger clickable box around the icon.',
+      'Controls are packed tightly in a row: space them so each gets its own 44-wide target.',
+    ]},
+  'under-safe-area': {pack: 'insets', severity: 'error', confidence: 'high', title: 'Content sits under the status bar, notch or home indicator',
+    why: 'Part of the element is in the area the system draws over (status bar, sensor housing, home indicator or rounded corners), so it is hidden or cannot be tapped.',
+    tries: [
+      'The element ignores the safe area: keep content inside it and let only backgrounds extend to the edges (env(safe-area-inset-*) on the web).',
+      'A fixed offset or position places it at the very top or bottom: anchor it to the safe area instead.',
+      'A scroll view or list lets content run under a transparent bar: add the bar height and the safe-area inset as content padding, or use an opaque or blurred bar.',
+    ]},
+  'under-keyboard': {pack: 'insets', severity: 'error', confidence: 'high', title: 'The keyboard covers the field being typed in',
+    why: 'When the keyboard opens, the focused field or its send button stays under it, so people cannot see what they type or reach the control.',
+    tries: [
+      'The layout does not move up with the keyboard: let the container respect the keyboard (the visual viewport on the web), or scroll the focused field into view.',
+      'A bottom bar is pinned to the screen edge: pin it to the keyboard instead.',
+      'The page height is fixed to the full screen (100vh on the web, a fixed frame natively): size it to the visible area so it shrinks when the keyboard opens.',
+    ]},
+  'icon-misaligned': {pack: 'alignment', severity: 'warning', confidence: 'medium', title: 'An icon is not aligned with the first line of its text',
+    why: 'An icon beside text belongs to the first line; when the text wraps and the icon centres on the whole block, it floats between lines.',
+    tries: [
+      'The row centres its children vertically: align the icon to the first line (align-items: baseline or first baseline), or to the top with an offset of half a line.',
+      'Give the icon a box as tall as one line of the text and align that box to the top.',
+      'The icon or its text has extra padding or a different font size than its siblings: remove the padding, or match the line height so the first lines line up.',
+    ]},
+  'off-scale-spacing': {pack: 'tokens', severity: 'info', confidence: 'low', title: 'A gap is not on the spacing scale',
+    why: 'The gap between two neighbours, or their inset from the edge, is not one of the declared spacing tokens, so the layout drifts from its rhythm.',
+    tries: [
+      'A literal number is used for this gap: use the nearest spacing token instead.',
+      'The gap is the sum of two paddings or a default spacing: set the spacing explicitly with a token, and remove the extra padding.',
+      'The scale is missing a value the design really uses: add it to the declared scale (spacingScale).',
+    ]},
+  'low-contrast': {pack: 'contrast', severity: 'warning', confidence: 'medium', title: 'Text has too little contrast with its background',
+    why: 'WCAG 1.4.3 asks for a contrast ratio of at least 4.5:1 for text (3:1 for large text); this text is lower, so it is hard to read in sunlight or with low vision.',
+    tries: [
+      'The text colour is a light grey or a tint: use the theme\'s primary or secondary text colour, which are made to pass.',
+      'The background changed (a tinted card, an image, the dark theme) while the text colour did not: take both from the same theme so they change together.',
+      'Disabled text is exempt: mark the control disabled so assistive technology knows.',
+    ]},
 };
 for (const r of Object.values(RULES)) r.fix = r.tries[0];
 
-export const PACKS = ['text', 'overlap', 'visibility', 'overflow', 'sweep', 'stress', 'scroll', 'spacing'];
+export const PACKS = ['text', 'overlap', 'visibility', 'overflow', 'sweep', 'stress', 'scroll', 'spacing', 'icons', 'touch', 'insets', 'alignment', 'tokens', 'contrast'];
 
 /** Merge sorted numbers into bands: [[from, to], ...] using the sweep step to decide adjacency. */
 export function bands(widths, allWidths) {
@@ -243,6 +311,8 @@ export function sweepOutliers(series, allWidths, state) {
         const bad = pts[i] || pts.slice(i, j + 1).find(Boolean);
         const good = pts.slice(0, i).reverse().find(Boolean);
         const rule = kind === 'text' ? 'width-outlier' : 'disappears-in-band';
+        const marked = (p) => p?.ignore?.includes('all') || p?.ignore?.includes(rule);
+        if (pts.slice(i, j + 1).some(marked) || (!bad && marked(good))) { i = j + 1; continue; }
         findings.push({rule, keys: [key], state, widths: allWidths.slice(i, j + 1),
           elements: [{key, text: (bad || good)?.text || ''}],
           rect: bad?.rect || good?.rect, goodWidth: allWidths[allWidths.indexOf(allWidths[i]) - 1],
@@ -253,6 +323,12 @@ export function sweepOutliers(series, allWidths, state) {
     }
   }
   return findings;
+}
+
+const conf = {high: 0, medium: 1, low: 2};
+export function selected(f, {only, skip, minConfidence} = {}) {
+  const matches = (list) => list.includes(f.pack) || list.includes(f.rule) || (f.rule === 'text-overlap' && list.includes('overlap'));
+  return (!only || matches(only)) && (!skip || !matches(skip)) && (!minConfidence || conf[f.confidence] <= conf[minConfidence]);
 }
 
 /**
@@ -280,6 +356,11 @@ export function analyze(snapshots, options = {}) {
   for (const sn of snapshots) { if (!stateWidths.has(sn.state.id)) stateWidths.set(sn.state.id, new Set()); stateWidths.get(sn.state.id).add(sn.width); }
   // Group by rule and elements: one finding per root cause, listing every width and state.
   const groups = new Map();
+  // Choose the representative before the evidence limit, including readings beyond instance 50.
+  const weight = (f) => f.rule === 'low-contrast' ? f.measured.ratio :
+    f.rule === 'clipped-text' ? Number(!!(f.ellipsis || f.note)) :
+    f.rule === 'icon-misaligned' ? Number(!f.measured.centredOnBlock) : 0;
+  raw.sort((a, b) => weight(a) - weight(b));
   for (const f of raw) {
     const id = f.rule + '|' + f.keys.join('+');
     if (!groups.has(id)) groups.set(id, {...f, widths: [], states: [], instances: []});
@@ -290,12 +371,9 @@ export function analyze(snapshots, options = {}) {
   }
   mergeOverlaps(groups);
   const order = {error: 0, warning: 1, info: 2};
-  const conf = {high: 0, medium: 1, low: 2};
   const out = [];
   for (const [id, g] of groups) {
     const meta = RULES[g.rule];
-    if (options.only && !options.only.includes(meta.pack) && !options.only.includes(g.rule)) continue;
-    if (options.skip && (options.skip.includes(meta.pack) || options.skip.includes(g.rule))) continue;
     let severity = meta.severity, confidence = meta.confidence;
     if (g.rule === 'clipped-text' && (g.ellipsis || g.note)) { severity = 'info'; }
     // Spacing is measured against the page's own structure: the same at every width is the design, so it is not
@@ -320,17 +398,20 @@ export function analyze(snapshots, options = {}) {
       why: whyFor(g, meta), fix: tries[0], tries, guide: REPO + 'docs/rules/' + g.rule + '.md',
       skill: skillFor(g.rule),
       suppress: `data-rl-ignore="${g.rule}"`, instances: g.instances.slice(0, 50), goodWidth: g.goodWidth,
+      ...(g.group ? {group: g.group} : {}),
     });
   }
-  if (options.minConfidence) out.splice(0, out.length, ...out.filter((f) => conf[f.confidence] <= conf[options.minConfidence]));
+
   out.sort((a, b) => order[a.severity] - order[b.severity] || conf[a.confidence] - conf[b.confidence] || b.widths.length - a.widths.length);
-  return {widths: allWidths, findings: out};
+  return {widths: allWidths, findings: out.filter((f) => selected(f, options))};
 }
+
+const HOW_PACKS = new Set(['spacing', 'icons', 'touch', 'insets', 'alignment', 'tokens', 'contrast']);
 
 /** The rule's explanation, with what was measured in place of a stock example where there is one. */
 function whyFor(g, meta) {
   const sp = g.measured?.split;
-  if (meta.pack === 'spacing' && g.measured?.how) return `${meta.why} Here ${g.measured.how}.`;
+  if (HOW_PACKS.has(meta.pack) && g.measured?.how) return `${meta.why} Here ${g.measured.how}.`;
   if (g.rule === 'broken-word' && sp) return `The box is narrower than one word, so "${sp.word}" is broken in the middle (${sp.parts.map((p) => `"${p}"`).join(' / ')}) and is hard to read.`;
   return meta.why;
 }

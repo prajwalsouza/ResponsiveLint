@@ -18,6 +18,20 @@ import java.io.File
 class PlantedTest {
     private val sweep = Sweep(widthsDp = (320..800 step 80).toList(), heightDp = 1400, fontScales = listOf(1f, 1.5f, 2f), themes = listOf(Theme.Light, Theme.Dark))
 
+    @Test fun inheritedIgnores() {
+        val one = sweep.copy(widthsDp = listOf(320), fontScales = listOf(2f), themes = listOf(Theme.Light))
+        val json = ResponsiveLint.sweep("Ignored", sweep = one) { r ->
+            FixtureTheme(r) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.responsiveLintIgnore("clipped-text", "larger-text")) {
+                    PlantedScreen()
+                }
+            }
+        }.single().readText()
+        val rules = "\"ignore\":[\"clipped-text\",\"larger-text\"]"
+        assertTrue(clipOf(json, "#setting")?.contains(rules) == true)
+        assertTrue(json.substringAfter("\"controls\":[").substringBefore("],\"boxes\"").contains(rules))
+    }
+
     @Test fun planted() {
         val files = ResponsiveLint.sweep("Planted", sweep = sweep) { r -> FixtureTheme(r) { PlantedScreen() } }
         assertTrue(files.size == 7 * 3 * 2)

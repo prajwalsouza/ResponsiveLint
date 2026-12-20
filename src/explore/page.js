@@ -21,7 +21,7 @@ export function discoverCandidates({limit = 60} = {}) {
     found.add(el);
     if (el.closest('[data-rl-never]') || el.matches('[disabled],[aria-disabled=true]')) continue;
     if (el.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),textarea,select')) continue; // never type
-    if (el.matches('[type=submit],button:not([type])') && el.closest('form')) continue; // never submit
+    if (el.form && (el.type === 'submit' || el.type === 'image')) continue; // includes controls linked by form=id
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4 || ctx.hidden(el)) continue;
     const name = label(el, (el.textContent || '').trim());

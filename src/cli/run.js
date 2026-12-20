@@ -8,8 +8,9 @@ import {serveFolder} from './server.js';
 import {recipe, START_WIDTH} from '../core/recipe.js';
 import {webVariants, stressFindings, stressAxes, comboVariant} from '../core/variants.js';
 import {allPoints, pairwise, smartSample, issueKey} from '../core/combine.js';
+import {range} from '../core/range.js';
 
-export {START_WIDTH};
+export {START_WIDTH, range};
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MODES = {
@@ -89,7 +90,7 @@ export async function check(target, options = {}) {
       for (const w of widths) {
         try { if (await resize(state, w)) reloads.push(w); } catch (e) { log(`  ${state.label}: skipped ${w} px (${e.message.split('\n')[0]})`); continue; }
         await page.evaluate(() => scrollTo(0, 0)).catch(() => {});
-        const snap = await page.evaluate(() => __ResponsiveLint.checkNow({revealSkipped: true}));
+        const snap = await page.evaluate((iconTolerance) => __ResponsiveLint.checkNow({revealSkipped: true, iconTolerance}), options.iconTolerance);
         snapshots.push({state: {id: state.id, label: state.label}, width: w, findings: snap.findings, measures: snap.measures, pressure: snap.pressure});
       }
       log(`  ${state.label}: ${widths.length} widths${reloads.length ? ` (the page reloaded itself at ${reloads.join(', ')} px; each time it was opened again at that width; if findings appear just after those widths, raise --wait)` : ''}`);
@@ -120,7 +121,7 @@ export async function check(target, options = {}) {
           for (const w of ws) {
             try { if (await resize(state, w, target)) { await apply(); await settle(); } } catch { continue; }
             await page.evaluate(() => scrollTo(0, 0)).catch(() => {});
-            const snap = await page.evaluate(() => __ResponsiveLint.checkNow({revealSkipped: true}));
+            const snap = await page.evaluate((iconTolerance) => __ResponsiveLint.checkNow({revealSkipped: true, iconTolerance}), options.iconTolerance);
             snaps.push({state: {id: state.id, label: state.label}, width: w, findings: snap.findings, measures: [], growth, pressure: snap.pressure});
           }
         } finally { if (v.textSize) await fontSize(100); if (v.headers) await page.setExtraHTTPHeaders({}); }
@@ -172,7 +173,7 @@ export async function check(target, options = {}) {
         } else if (combine === 'smart') {
           const budget = options.budget || oneCount;
           log(`Stress, smart sampling: up to ${budget} renders of ${candidates.length - known.length} combinations…`);
-          const res = await smartSample({axes, candidates, evaluate, budget, known, stateAxis: 1, seed: options.seed || 1});
+          const res = await smartSample({axes, candidates, evaluate, budget, known, stateAxis: 1, seed: options.seed ?? 1});
           log(`  ${res.spent} renders, ${res.issues} problems seen${res.stopped === 'converged' ? ' (nothing left worth rendering)' : ''}.`);
         } else throw new Error(`Unknown --combine mode "${combine}": use one, pairs, all or smart.`);
         runs.push(...byVariant.values());
@@ -182,7 +183,7 @@ export async function check(target, options = {}) {
           log(`Wrote the rendered combinations to ${options.pool}.`);
         }
       }
-      const found = stressFindings(snapshots.filter((s) => vStates.some((st) => st.id === s.state.id)), runs, {only: options.only, skip: options.skip});
+      const found = stressFindings(snapshots.filter((s) => vStates.some((st) => st.id === s.state.id)), runs, options);
       result.findings.push(...found);
       result.stress = {combine, renders, variantsFull: used, variants: variants.map(({id, family, label, amount, grade}) => ({id, family, label, amount, grade})), widths: vWidths, states: vStates.map((s) => s.id)};
       log(`Stress: ${found.length} finding${found.length === 1 ? '' : 's'} that the page's own text does not cause.`);
@@ -325,7 +326,7 @@ const LANGUAGE_NAMES = {de: 'German', fi: 'Finnish', nl: 'Dutch', ru: 'Russian',
 
 /**
  * Real translations, where the app ships them: same-origin <link rel=alternate hreflang> pages, or a page that
- * answers Accept-Language with other text. The two longest languages are swept.
+ * answers Accept-Language with other text. Take the first two matching languages in preference order.
  */
 async function localeVariants(page, open, state, origin, options) {
   if (options.longerText === false || options.locales === false) return [];
@@ -356,8 +357,6 @@ export function spread(list, n) {
   if (list.length <= n) return [...list];
   return [...new Set(Array.from({length: n}, (_, i) => list[Math.round(i * (list.length - 1) / (n - 1))]))];
 }
-
-export function range(from, to, step) { const out = []; for (let w = from; w <= to; w += step) out.push(w); if (out[out.length - 1] !== to) out.push(to); return out; }
 
 function describe(c) {
   const role = c.role === 'a' ? 'link' : c.role;

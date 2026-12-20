@@ -3,3 +3,13 @@ dist/
 .responsivelint/
 ._*
 .DS_Store
+android/build/
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.kotlin/
+.swiftpm/
+.build/
+xcuserdata/
+*.xcodeproj/project.xcworkspace/
+fixtures/ios/device-raw/

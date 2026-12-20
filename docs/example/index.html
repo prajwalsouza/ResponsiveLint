@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fern &amp; Field</title>
+<link rel="alternate" hreflang="de" href="?lang=de">
+<style>
+  /* A small plant shop with three mistakes. It looks right on a phone and on a laptop. */
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 1rem/1.5 system-ui, sans-serif; color: hsl(156 34% 14%); background: hsl(84 36% 96%); }
+  a { color: inherit; text-decoration: none; }
+  header { position: relative; display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 24px; }
+  .name { font-size: 1.375rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }
+  nav { display: none; }
+  .menu { margin-left: auto; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; }
+
+  /* Mistake 1: the full menu comes back at 680 px, but there is no room for it yet. */
+  @media (min-width: 680px) {
+    .menu { display: none; }
+    .name { white-space: nowrap; }
+    nav { position: absolute; right: 24px; display: flex; gap: 32px; font-weight: 600; white-space: nowrap; }
+  }
+
+  main { padding: 20px 24px 32px; }
+  h1 { max-width: 13em; font-size: clamp(2.125rem, 4.6vw, 3.25rem); line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
+  p { max-width: 34em; margin-top: 12px; color: hsl(156 14% 34%); }
+
+  /* Mistake 2: the button has a fixed size, so bigger words don’t fit. */
+  .find { display: block; width: 168px; height: 48px; margin-top: 20px; padding: 0 20px; border: 0; border-radius: 24px;
+          overflow: hidden; background: hsl(156 46% 24%); color: hsl(84 50% 96%); font: 600 1rem/48px system-ui, sans-serif; text-align: left; }
+
+  /* Mistake 3: the row can’t wrap, so longer words push the last one off a small screen. */
+  .kinds { display: flex; gap: 16px; margin-top: 26px; padding: 0; list-style: none; font-size: .9375rem; font-weight: 600; white-space: nowrap; color: hsl(156 14% 40%); }
+  .kinds li:first-child { color: hsl(156 60% 26%); }
+
+  .plants { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-top: 16px; padding: 0; list-style: none; }
+  .plants li { padding: 14px 16px 16px; border-radius: 20px; font-weight: 600; background: hsl(var(--tint)); }
+  .plants svg { display: block; height: 112px; margin: 0 auto 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="name">Fern &amp; Field Garden Shop</div>
+  <nav><a href="#plants">House plants</a><a href="#tools">Garden tools</a><a href="#classes">Weekend classes</a><a href="#visit">Visit us</a></nav>
+  <button class="menu" type="button">Menu</button>
+</header>
+<main>
+  <h1>Plants that like your home.</h1>
+  <p>Tell us how much light you have. We’ll show you what grows well there.</p>
+  <button class="find" type="button">Find my plants</button>
+  <ul class="kinds"><li>All</li><li>Easy care</li><li>Low light</li><li>For pets</li></ul>
+  <ul class="plants" id="plants">
+    <li style="--tint: 138 38% 82%"><svg viewBox="0 0 120 112" aria-hidden="true"><g fill="none" stroke="hsl(152 48% 26%)" stroke-width="3" stroke-linecap="round"><path d="M60 78C58 54 46 34 26 24M60 78C60 50 60 30 60 12M60 78C62 54 74 34 94 24"/></g><g fill="hsl(146 42% 40%)"><path d="M54 52c-14 0-20-7-22-15 13-1 20 5 22 15zM42 34C30 36 23 30 20 22c11-2 19 3 22 12zM66 52c14 0 20-7 22-15-13-1-20 5-22 15zM78 34c12 2 19-4 22-12-11-2-19 3-22 12z"/><path fill="hsl(138 44% 50%)" d="M60 44c-10-5-12-13-9-21 8 4 11 12 9 21zM60 44c10-5 12-13 9-21-8 4-11 12-9 21zM60 24c-6-5-6-11 0-17 6 6 6 12 0 17z"/></g><path fill="hsl(18 56% 56%)" d="M40 76h40l-5 28a5 5 0 0 1-5 4H50a5 5 0 0 1-5-4z"/><path fill="hsl(18 60% 48%)" d="M37 72h46v9H37z"/></svg>Fern</li>
+    <li style="--tint: 44 84% 82%"><svg viewBox="0 0 120 112" aria-hidden="true"><path fill="hsl(160 36% 40%)" d="M48 76V26a12 12 0 0 1 24 0v50z"/><path fill="none" stroke="hsl(160 36% 40%)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M50 58H34V42M70 50h16V34"/><g stroke="hsl(84 50% 88%)" stroke-width="2" stroke-linecap="round"><path d="M56 26v4M64 34v4M56 44v4M64 54v4M56 64v4"/></g><path fill="hsl(344 70% 62%)" d="M60 4c4 3 7 5 5 11H55c-2-6 1-8 5-11z"/><path fill="hsl(206 42% 58%)" d="M40 76h40l-5 28a5 5 0 0 1-5 4H50a5 5 0 0 1-5-4z"/><path fill="hsl(206 46% 48%)" d="M37 72h46v9H37z"/></svg>Cactus</li>
+    <li style="--tint: 16 78% 85%"><svg viewBox="0 0 120 112" aria-hidden="true"><g fill="none" stroke="hsl(152 48% 26%)" stroke-width="3" stroke-linecap="round"><path d="M60 78V34M60 78C54 60 44 54 34 52M60 78c6-18 16-24 26-26"/></g><g fill="hsl(152 44% 34%)"><path d="M60 46C40 42 38 22 60 6c22 16 20 36 0 40z"/><path fill="hsl(146 40% 46%)" d="M42 64C24 66 14 54 14 38c18-2 28 10 28 26z"/><path fill="hsl(138 40% 54%)" d="M78 64c18 2 28-10 28-26-18-2-28 10-28 26z"/></g><g fill="none" stroke="hsl(84 46% 84%)" stroke-width="2" stroke-linecap="round"><path d="M60 42V16M38 58 22 44M82 58l16-14"/></g><path fill="hsl(42 70% 60%)" d="M40 76h40l-5 28a5 5 0 0 1-5 4H50a5 5 0 0 1-5-4z"/><path fill="hsl(38 68% 50%)" d="M37 72h46v9H37z"/></svg>Rubber fig</li>
+    <li style="--tint: 196 56% 84%"><svg viewBox="0 0 120 112" aria-hidden="true"><g fill="none" stroke="hsl(152 48% 26%)" stroke-width="3" stroke-linecap="round"><path d="M60 76C56 50 44 38 36 30M60 76c0-24 2-40 4-52M60 76c8-20 18-28 28-34"/></g><g fill="hsl(330 56% 66%)"><circle cx="34" cy="26" r="7"/><circle cx="24" cy="32" r="7"/><circle cx="36" cy="38" r="7"/><circle cx="90" cy="34" r="7"/><circle cx="98" cy="43" r="7"/><circle cx="85" cy="46" r="7"/><circle fill="hsl(330 62% 74%)" cx="58" cy="18" r="8"/><circle fill="hsl(330 62% 74%)" cx="71" cy="17" r="8"/><circle fill="hsl(330 62% 74%)" cx="65" cy="28" r="8"/></g><g fill="hsl(46 90% 62%)"><circle cx="31" cy="32" r="4"/><circle cx="91" cy="41" r="4"/><circle cx="65" cy="21" r="4.5"/></g><path fill="hsl(146 40% 42%)" d="M58 66c-16 2-24-6-26-14 14-2 24 4 26 14zM62 66c14 4 24 0 28-8-12-5-24-1-28 8z"/><path fill="hsl(268 34% 62%)" d="M40 76h40l-5 28a5 5 0 0 1-5 4H50a5 5 0 0 1-5-4z"/><path fill="hsl(268 34% 52%)" d="M37 72h46v9H37z"/></svg>Primrose</li>
+  </ul>
+</main>
+<script>
+  // The same shop in German, at ?lang=de
+  const german = {'House plants': 'Zimmerpflanzen', 'Garden tools': 'Gartengeräte', 'Weekend classes': 'Kurse', 'Visit us': 'Besuch', 'Menu': 'Menü',
+    'Plants that like your home.': 'Pflanzen, die dein Zuhause mögen.', 'Tell us how much light you have. We’ll show you what grows well there.': 'Sag uns, wie viel Licht du hast. Wir zeigen dir, was dort gut wächst.',
+    'Find my plants': 'Pflanzen finden', 'All': 'Alle', 'Easy care': 'Pflegeleicht', 'Low light': 'Für den Schatten', 'For pets': 'Haustierfreundlich',
+    'Fern': 'Farn', 'Cactus': 'Kaktus', 'Rubber fig': 'Gummibaum', 'Primrose': 'Primel'};
+  if (new URLSearchParams(location.search).get('lang') === 'de') {
+    document.documentElement.lang = 'de';
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) walk.currentNode.data = german[walk.currentNode.data.trim()] ?? walk.currentNode.data;
+  }
+</script>
+</body>
+</html>

@@ -16,11 +16,13 @@ class TextRecord(val key: String, val text: String, val rects: List<Box>, val wi
                  val role: String, val ignore: List<String>, val pinned: Boolean = false, val lineTexts: List<String>? = null)
 class ClipRecord(val key: String, val text: String, val rect: Box, val clipsX: Boolean, val clipsY: Boolean, val ellipsis: Boolean,
                  val contentWidth: Float, val boxWidth: Float, val contentHeight: Float, val boxHeight: Float, val hiddenLines: Int,
-                 val kind: String = "hidden")
+                 val kind: String = "hidden", val ignore: List<String> = emptyList())
 class BoxRecord(val key: String, val parent: String?, val tag: String, val text: String, val sig: String, val rect: Box, val ink: Box,
                 val lineHeight: Float, val lines: Int, val ignore: List<String>)
-class ControlRecord(val key: String, val text: String, val tag: String, val rect: Box, val visible: Boolean, val opacity: Float)
-class Culprit(val key: String, val text: String, val right: Float)
+class ControlRecord(val key: String, val text: String, val tag: String, val rect: Box, val visible: Boolean, val opacity: Float, val ignore: List<String> = emptyList())
+/** An icon (Compose Role.Image, an ImageView) up to 64 dp: for icon-size-inconsistency. */
+class IconRecord(val key: String, val text: String, val rect: Box, val ignore: List<String>)
+class Culprit(val key: String, val text: String, val right: Float, val ignore: List<String> = emptyList())
 
 /**
  * One render in the platform-neutral snapshot format (docs/snapshot-format.md in the ResponsiveLint repo).
@@ -36,6 +38,7 @@ class Snapshot(val screen: String, val state: String, val render: Render, val de
     val controls = mutableListOf<ControlRecord>()
     val boxes = mutableListOf<BoxRecord>()
     val culprits = mutableListOf<Culprit>()
+    val icons = mutableListOf<IconRecord>()
     var contentWidth = 0f
     var screenshot: String? = null
     var toolkit = "compose"
@@ -65,19 +68,20 @@ class Snapshot(val screen: String, val state: String, val render: Render, val de
         "clips" to clips.map { c -> Json.obj {
             "key" to c.key; "text" to c.text; "rect" to box(c.rect); "clipsX" to c.clipsX; "clipsY" to c.clipsY; "ellipsis" to c.ellipsis
             "contentWidth" to r(c.contentWidth); "boxWidth" to r(c.boxWidth); "contentHeight" to r(c.contentHeight); "boxHeight" to r(c.boxHeight)
-            "hiddenLines" to c.hiddenLines; "kind" to c.kind
+            "hiddenLines" to c.hiddenLines; "kind" to c.kind; "ignore" to c.ignore
         } }
         "controls" to controls.map { c -> Json.obj {
-            "key" to c.key; "text" to c.text; "tag" to c.tag; "rect" to box(c.rect); "visible" to c.visible; "opacity" to r(c.opacity)
+            "key" to c.key; "text" to c.text; "tag" to c.tag; "rect" to box(c.rect); "visible" to c.visible; "opacity" to r(c.opacity); "ignore" to c.ignore
         } }
         "boxes" to boxes.map { b -> Json.obj {
             "key" to b.key; "parent" to b.parent; "tag" to b.tag; "text" to b.text; "sig" to b.sig; "rect" to box(b.rect); "ink" to box(b.ink)
             "border" to listOf(0, 0, 0, 0); "padding" to listOf(0, 0, 0, 0); "visible" to false; "lineHeight" to r(b.lineHeight); "lines" to b.lines
             "textAlign" to "start"; "display" to "block"; "overflow" to false; "ignore" to b.ignore
         } }
+        "icons" to icons.map { i -> Json.obj { "key" to i.key; "text" to i.text; "rect" to box(i.rect); "ignore" to i.ignore } }
         "overflow" to (if (contentWidth > windowWidth + 1 && culprits.isNotEmpty()) Json.obj {
             "pageWidth" to r(contentWidth); "viewport" to r(windowWidth)
-            "culprits" to culprits.take(5).map { c -> Json.obj { "key" to c.key; "text" to c.text; "right" to r(c.right) } }
+            "culprits" to culprits.take(5).map { c -> Json.obj { "key" to c.key; "text" to c.text; "right" to r(c.right); "ignore" to c.ignore } }
         } else null)
     }
 

@@ -28,7 +28,7 @@ test('the clean page has no findings and its menu is found as a state', {timeout
   assert.ok(r.states.some((s) => /Open menu/.test(s.label)), 'menu state discovered');
 });
 
-// Each pattern on this page produced a false positive on TraceCite (2026-11-27): sections skipped by
+// Regression cases for false positives: sections skipped by
 // content-visibility whose placeholders make their texts seem to collide, a menu hidden with visibility:
 // hidden, and a narrow but readable column next to a sidebar. None is a bug.
 test('tricky but correct layouts produce no findings', {timeout: 180000}, async () => {
@@ -49,4 +49,23 @@ test('every rule points to a fix skill that exists, and lists causes to try', as
     assert.ok(existsSync(sk.file), `${sk.file} exists`);
     assert.ok(RULES[rule].tries.length >= 3, `${rule} lists at least three causes`);
   }
+});
+
+test('web icon tolerance reaches the browser and discovery skips external submit buttons', async (t) => {
+  const {mkdtemp, writeFile, rm} = await import('node:fs/promises');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const dir = await mkdtemp(join(tmpdir(), 'rl-icons-'));
+  t.after(() => rm(dir, {recursive: true, force: true}));
+  await writeFile(join(dir, 'index.html'), `
+    <div style="display:flex;align-items:center;gap:12px">
+      ${[20, 20, 20, 24].map((n) => `<svg width="${n}" height="${n}"><rect width="100%" height="100%"/></svg>`).join('')}
+    </div>
+    <form id="f" onsubmit="event.preventDefault();document.body.innerHTML='<h1>Changed</h1>'"></form>
+    <button form="f">Next</button>`);
+  const options = {widths: [390], stress: false, states: 1};
+  const normal = await check(dir, options);
+  assert.ok(has(normal, 'icon-size-inconsistency'));
+  assert.equal(normal.states.length, 1);
+  assert.ok(!has(await check(dir, {...options, iconTolerance: 5}), 'icon-size-inconsistency'));
 });

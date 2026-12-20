@@ -5,6 +5,7 @@
 //   <script src="responsivelint.js" data-ui="replay"></script> step through the findings, each from a fresh load
 //   data-report="report.json"   replay a command-line report instead of the live findings
 //   data-wait, data-click-wait, data-click-timeout, data-pace   timing in milliseconds, as on the command line
+import {range} from '../core/range.js';
 import {checkNow, detectEnvironment} from '../core/measure.js';
 import {analyze, RULES} from '../core/analyze.js';
 import {highlight} from '../core/highlight.js';
@@ -147,6 +148,7 @@ function createApi() {
 
   /** Sweep widths in a hidden same-origin copy of this page. */
   async function sweep({from = 320, to = 1920, step = 48} = {}) {
+    const widths = range(from, to, step);
     const frame = document.createElement('iframe');
     frame.name = FRAME; frame.src = location.href; frame.setAttribute('data-rl-overlay', '');
     frame.style.cssText = `position:fixed;left:-20000px;top:0;height:${innerHeight}px;width:1280px;border:0;visibility:hidden`;
@@ -157,7 +159,7 @@ function createApi() {
       if (!win.__ResponsiveLintFrame) throw new Error('the page does not load this script in a frame');
       await settle(win, timing().wait);
       const snaps = [];
-      for (let w = from; w <= to; w += step) {
+      for (const w of widths) {
         frame.style.width = w + 'px';
         await new Promise((r) => win.requestAnimationFrame(() => win.requestAnimationFrame(() => setTimeout(r, 120))));
         const s = win.__ResponsiveLintFrame.checkNow();

@@ -10,10 +10,17 @@ most likely first, in `tries`. Load only the skills the report names:
 
 | Rules | Skill |
 | --- | --- |
+| icon-size-inconsistency, icon-misaligned | [responsivelint-fix-icons](../responsivelint-fix-icons/SKILL.md) |
 | text-overlap | [responsivelint-fix-overlap](../responsivelint-fix-overlap/SKILL.md) |
 | squashed-text, broken-word, clipped-text, width-outlier | [responsivelint-fix-cramped-text](../responsivelint-fix-cramped-text/SKILL.md) |
 | page-overflow | [responsivelint-fix-overflow](../responsivelint-fix-overflow/SKILL.md) |
 | hidden-control, disappears-in-band | [responsivelint-fix-controls](../responsivelint-fix-controls/SKILL.md) |
+| text-past-padding, off-center-text, near-miss-alignment, uneven-spacing, proximity, off-scale-spacing, inconsistent-pair-gap | [responsivelint-fix-spacing](../responsivelint-fix-spacing/SKILL.md) |
+| larger-text, text-spacing, longer-text, combined-stress | [responsivelint-fix-text-growth](../responsivelint-fix-text-growth/SKILL.md) |
+| more-items, list-overflow, empty-list, scroll-fade, last-item-covered | [responsivelint-fix-scroll-edges](../responsivelint-fix-scroll-edges/SKILL.md) |
+| small-tap-target, tap-padding-in-layout | [responsivelint-fix-touch](../responsivelint-fix-touch/SKILL.md) |
+| under-safe-area, under-keyboard | [responsivelint-fix-insets](../responsivelint-fix-insets/SKILL.md) |
+| low-contrast | [responsivelint-fix-contrast](../responsivelint-fix-contrast/SKILL.md) |
 
 ## Work through a report
 

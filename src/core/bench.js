@@ -47,3 +47,4 @@ export function table(rows) {
   for (const r of rows) lines.push(`| ${r.mode}${r.budget ? ` (budget ${r.budget})` : ''} | ${r.renders} | ${pct(r.share)} | ${r.found.toFixed(1)} / ${r.problems} (${pct(r.recall)}) | ${pct(r.worstRecall)} | ${pct(r.exactTrigger)} | ${pct(r.believableRecall)} of ${r.believable} |`);
   return lines.join('\n');
 }
+

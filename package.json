@@ -1,7 +1,7 @@
 {
   "name": "responsivelint",
-  "version": "0.3.0",
-  "description": "Layout linter that checks every width and every state of a web UI against itself: overlapping text, overflow, squashed labels, hidden controls.",
+  "version": "0.3.1",
+  "description": "Catches layout mistakes on websites, Android and iPhone before your users see them. It checks each screen size you choose, tries opening menus and making text bigger, and shows what breaks.",
   "author": "Prajwal DSouza",
   "license": "MIT",
   "repository": {
@@ -13,6 +13,10 @@
     "url": "https://github.com/prajwalsouza/ResponsiveLint/issues"
   },
   "keywords": [
+    "ios",
+    "swiftui",
+    "android",
+    "jetpack-compose",
     "responsive",
     "layout",
     "lint",
@@ -43,6 +47,8 @@
     "src",
     "dist",
     "docs",
+    "!docs/images",
+    "!docs/example",
     "agents",
     "llms.txt"
   ],

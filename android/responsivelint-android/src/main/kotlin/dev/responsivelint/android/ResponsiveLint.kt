@@ -75,7 +75,15 @@ object ResponsiveLint {
     fun sweepViews(screen: String, state: String = "start", sweep: Sweep = Sweep(), content: (Activity, Render) -> View): List<File> =
         run(screen, state, sweep) { activity, render -> activity.setContentView(content(activity, render)) }
 
-    private fun run(screen: String, state: String, sweep: Sweep, show: (Activity, Render) -> Unit): List<File> {
+    /**
+     * The same sweep for an app's own activity (its launcher activity, for example), with no test content: each
+     * render builds and starts the activity with the render's size, font scale and night mode. For surveys of
+     * many apps, where writing a composable per screen is not possible.
+     */
+    fun sweepActivity(screen: String, activity: Class<out Activity>, state: String = "start", sweep: Sweep = Sweep()): List<File> =
+        run(screen, state, sweep, host = activity) { _, _ -> }
+
+    private fun run(screen: String, state: String, sweep: Sweep, host: Class<out Activity>? = null, show: (Activity, Render) -> Unit): List<File> {
         val dir = File(out, "${slug(screen)}/${slug(state)}").apply { mkdirs() }
         val written = mutableListOf<File>()
         for (items in sweep.itemCounts) for (locale in sweep.locales) for (theme in sweep.themes) for (fontScale in sweep.fontScales) for (w in sweep.widthsDp) {
@@ -85,8 +93,8 @@ object ResponsiveLint {
             RuntimeEnvironment.setFontScale(fontScale)
             // A plain host activity with no action bar and the render's light or dark window, so the screen
             // fills the window as it does in the app.
-            val controller = Robolectric.buildActivity(ComponentActivity::class.java)
-            controller.get().setTheme(if (theme == Theme.Dark) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
+            val controller = Robolectric.buildActivity(host ?: ComponentActivity::class.java)
+            if (host == null) controller.get().setTheme(if (theme == Theme.Dark) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
             controller.setup()
             try {
                 val activity = controller.get()

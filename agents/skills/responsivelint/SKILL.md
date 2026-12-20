@@ -54,6 +54,13 @@ Findings with `pack: "stress"` happen only after ResponsiveLint changed its own 
 - Widths are dp. `fontScales` and `themes` say where a finding happens. `axis: "font"` means it breaks at only one font size. `tries` are Compose fixes. `evidence.screenshot` is the render to look at.
 - To silence a rule, use `Modifier.responsiveLintIgnore("rule")`. Add `Modifier.testTag` to the elements a finding names, so keys are readable.
 
+## iPhone and iPad apps
+
+- Add the Swift package (repository root `Package.swift`): `ResponsiveLintIOS` to a UI test target, and `ResponsiveLintHost` to the app with `.responsiveLintHost()` on the root view (SwiftUI) or `ResponsiveLintHost.wrap(root)` (UIKit), so the test can lay the app out at other device sizes.
+- In a `@MainActor` UI test: `ResponsiveLint.sweep(XCUIApplication(), screen: "Home", in: self)`. Run it in Debug on a device or simulator with `-resultBundlePath out.xcresult`, then `npx responsivelint ios out.xcresult --json report.json --html report.html`.
+- Discovery tries one tap per launch and can focus fields to check the keyboard. Use test data because the name filter can miss actions. Mark excluded controls with `rl-never`. The in-app helper does nothing in Release.
+- Sizes are points (`sizes` names the simulated device); `contentSizes` is the Dynamic Type size, where `larger-text` means it breaks only at an accessibility size. `tries` are SwiftUI and UIKit fixes. Silence a rule with `rl-ignore=<rule>` in the element's accessibilityIdentifier.
+
 ## Fix it
 
 Load the skill each finding names in `skill.name` (`responsivelint-fix` says which covers which rule), or read the [rule guides](https://github.com/prajwalsouza/ResponsiveLint/tree/main/docs/rules). Fix the layout, then run the check again

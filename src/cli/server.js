@@ -1,4 +1,5 @@
 // A small static file server for checking a built folder.
+import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {readFile, stat} from 'node:fs/promises';
 import {join, normalize, extname, resolve} from 'node:path';
@@ -19,6 +20,7 @@ export async function serveFolder(folder) {
       res.writeHead(200, {'content-type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream'}).end(body);
     } catch { res.writeHead(404).end('not found'); }
   });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
   return {url: `http://127.0.0.1:${server.address().port}/`, close: () => new Promise((r) => server.close(r))};
 }

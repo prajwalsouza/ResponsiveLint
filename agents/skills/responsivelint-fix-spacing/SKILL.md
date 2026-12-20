@@ -1,6 +1,6 @@
 ---
 name: responsivelint-fix-spacing
-description: "Use when a ResponsiveLint finding is text-past-padding, off-center-text, near-miss-alignment, uneven-spacing or proximity: text that crowds or crosses the edge of its box, a label off centre in its button, an edge a few pixels off the line its siblings share, one gap in a list that differs from the rest, or items closer to each other than their own parts."
+description: "Use when a ResponsiveLint finding is text-past-padding, off-center-text, near-miss-alignment, uneven-spacing or proximity: text that crowds or crosses the edge of its box, a label off centre in its button, an edge a few pixels off the line its siblings share, one gap in a list that differs from the rest, or items closer to each other than their own parts; also off-scale-spacing, a gap that is not one of the declared spacing tokens, and inconsistent-pair-gap, an icon → label, checkbox → text, avatar → name or value → chevron gap that differs from the same kind of pair elsewhere."
 ---
 
 # Fix padding, alignment and spacing
@@ -30,5 +30,21 @@ One gap in a run of items of the same kind differs from the usual gap (`measured
 ## proximity
 
 The parts of one item are further apart (`measured.inside`) than two items are (`measured.between`), so the list reads as the wrong groups. Keep the gap between items larger than any gap inside one, or give each item a visible boundary (a divider, background or border).
+
+## inconsistent-pair-gap
+
+Pairs of one kind (`group.name`: `icon → text`, `checkbox → text`, `avatar → text`, `text → chevron`) should share one visible gap, ink to ink, across every screen. `measured.gap` is this pair's, `measured.usualGap` the one most pairs use, and `measured.usedBy` says how many and on how many screens.
+
+- Rows build their own HStack with different `spacing:`, or one adds `.padding` to the icon: make one row view or `LabelStyle` and use it everywhere.
+- Icons sit in frames of different widths (an SF Symbol's natural width varies), so equal spacing gives different visible gaps: give every icon of that role the same `.frame(width:)`.
+- Fix the outlier, not the majority, unless the design says otherwise.
+
+## off-scale-spacing
+
+The gap between two neighbours (`measured.axis` is `vertical` or `horizontal`) is `measured.gap`, and the nearest token on the scale is `measured.nearest`; `measured.scale` lists the scale. The gap is measured from the nearest edge above (or to the left), so an icon centred beside tall text is judged by its row. With no declared scale the report uses the built-in scale and marks these as notes; with `sweep.spacingScale` or `--spacing-scale` they are warnings.
+
+- A literal number (`spacing: 13`, `.padding(10)`, `margin: 13px`): use the nearest token.
+- A default spacing (SwiftUI stacks without `spacing:`, which varies with content) or two paddings adding up: set the spacing explicitly with one token.
+- If the design really uses the value, add it to the scale instead.
 
 After fixing, run the check again at the reported widths and text sizes, and confirm the finding is gone.

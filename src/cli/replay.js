@@ -62,7 +62,7 @@ export async function replay(report, options = {}) {
     try {
       const v = r.variant;
       await textSize(v?.textSize || 100);
-      const apply = () => (v?.apply ? page.evaluate((v) => window.__ResponsiveLint.applyVariant(v), v).catch(() => {}) : null);
+      const apply = () => (v?.apply || v?.parts ? page.evaluate((v) => window.__ResponsiveLint.applyVariant(v), v).catch(() => {}) : null);
       await page.setExtraHTTPHeaders(v?.headers || {});
       const target = v?.href ? new URL(new URL(v.href).pathname + new URL(v.href).search, r.url).href : r.url;
       await open({actions: r.actions}, r.startWidth || START_WIDTH, target);

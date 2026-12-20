@@ -2,6 +2,8 @@
 // so the web (src/core/measure.js) and Android (android/, read by `responsivelint android`) share them.
 // The format is written down in docs/snapshot-format.md.
 
+import {iconFindings} from './icons.js';
+
 export const SNAPSHOT_FORMAT = 'responsivelint-snapshot/1';
 export const MAX_MEASURES = 2500;
 
@@ -54,6 +56,9 @@ export function overlapCandidates(texts, inside = withinKeys) {
       const ta = texts[A.i], tb = texts[B.i];
       if (!!ta.pinned !== !!tb.pinned) continue; // a pinned header over scrolling text is a scroll position, not a layout
       if (inside(ta, tb)) continue;
+      // An editable field announces its placeholder as its label, and the placeholder text sits on it:
+      // one string, drawn once (iOS textView, a SwiftUI TextField with axis: .vertical).
+      if ((ta.role === 'textView' || tb.role === 'textView') && ta.text === tb.text) continue;
       if (ignores(ta.ignore, 'text-overlap') || ignores(tb.ignore, 'text-overlap')) continue;
       const cut = intersect(A.r, B.r);
       const smaller = Math.min(area(A.r), area(B.r));
@@ -86,15 +91,34 @@ function confirmByOrder(list) {
   return out;
 }
 
+export function ignoreIndex(snap) {
+  const index = new Map();
+  for (const list of [snap.texts, snap.clips, snap.controls, snap.boxes, snap.icons, snap.elements, snap.overflow?.culprits]) {
+    for (const item of list || []) if (item.ignore) {
+      for (const rule of item.ignore) {
+        if (!index.has(item.key)) index.set(item.key, new Set());
+        index.get(item.key).add(rule);
+      }
+    }
+  }
+  return index;
+}
+
+export function recordFinding(index, findings, f) {
+  const ignore = f.keys.flatMap((key) => [...(index.get(key) || [])]);
+  if (!ignores(ignore, f.rule)) findings.push(ignore.length ? {...f, ignore} : f);
+}
+
 /**
  * snapshot: {texts, clips, controls, overflow} (see docs/snapshot-format.md). Returns {findings, measures}.
  * options.confirm(candidates) keeps the overlaps that are really painted and names the one on top.
  * options.inside(a, b) says whether one text element contains the other.
  */
-export function pointFindings(snap, {confirm = confirmByOrder, inside} = {}) {
+export function pointFindings(snap, {confirm = confirmByOrder, inside, iconTolerance} = {}) {
   const findings = [];
   const measures = [];
-  const add = (f) => findings.push(f);
+  const index = ignoreIndex(snap);
+  const add = (f) => recordFinding(index, findings, f);
   const texts = snap.texts || [];
 
   // ---- text-overlap: line boxes of different elements that cover each other ----
@@ -112,7 +136,7 @@ export function pointFindings(snap, {confirm = confirmByOrder, inside} = {}) {
     const lines = t.lines ?? countLines(t.rects);
     if (measures.length < MAX_MEASURES && t.text.length >= 6) {
       const rect = bounds(t.rects);
-      measures.push({key: t.key, kind: 'text', text: t.text.slice(0, 60), words, lines, w: Math.round(rect.right - rect.left), rect});
+      measures.push({key: t.key, ignore: [...(index.get(t.key) || [])], kind: 'text', text: t.text.slice(0, 60), words, lines, w: Math.round(rect.right - rect.left), rect});
     }
     // Squeezed means something took the width: the lines are narrow for the window. Long words that each fill
     // a wide line (a large heading on a phone) are wrapping, not squeezed.
@@ -134,7 +158,8 @@ export function pointFindings(snap, {confirm = confirmByOrder, inside} = {}) {
 
   // ---- clipped-text: a box that hides part of its own text ----
   for (const c of snap.clips || []) {
-    const x = c.clipsX && c.contentWidth > c.boxWidth + 2, y = c.clipsY && c.contentHeight > c.boxHeight + 2;
+    // `cut`: the adapter knows the text is cut but not by how much (iOS reads it from the accessibility audit).
+    const x = c.clipsX && (c.cut || c.contentWidth > c.boxWidth + 2), y = c.clipsY && (c.cut || c.contentHeight > c.boxHeight + 2);
     if (!(x || y) || ignores(c.ignore, 'clipped-text')) continue;
     // A scroll box with a scrollbar shows that there is more, which is fine; a hidden scrollbar or a box under
     // two lines tall is not.
@@ -149,20 +174,21 @@ export function pointFindings(snap, {confirm = confirmByOrder, inside} = {}) {
   // ---- page-overflow: the page scrolls sideways ----
   const ov = snap.overflow;
   if (ov && ov.pageWidth > ov.viewport + 1 && !ignores(ov.ignore, 'page-overflow')) {
-    const culprits = ov.culprits.length ? ov.culprits : [{key: 'body', text: 'the page', right: ov.pageWidth}];
-    add({rule: 'page-overflow', keys: culprits.map((c) => c.key).sort().slice(0, 1), elements: culprits,
+    const culprits = ov.culprits.length ? ov.culprits.filter((c) => !ignores(index.get(c.key), 'page-overflow')) : [{key: 'body', text: 'the page', right: ov.pageWidth}];
+    if (culprits.length) add({rule: 'page-overflow', keys: culprits.map((c) => c.key).sort().slice(0, 1), elements: culprits,
       rect: null, measured: {pageWidth: ov.pageWidth, viewport: ov.viewport, by: ov.pageWidth - ov.viewport}});
   }
 
   // ---- hidden-control: a control that takes space but cannot be seen ----
   for (const c of snap.controls || []) {
-    if (measures.length < MAX_MEASURES + 500) measures.push({key: c.key, kind: 'control', text: c.text, visible: c.visible, rect: c.rect});
+    if (measures.length < MAX_MEASURES + 500) measures.push({key: c.key, ignore: [...(index.get(c.key) || [])], kind: 'control', text: c.text, visible: c.visible, rect: c.rect});
     if (c.visible || c.exempt || ignores(c.ignore, 'hidden-control')) continue;
     add({rule: 'hidden-control', keys: [c.key], elements: [{key: c.key, text: c.text || c.tag || ''}],
       rect: c.rect, measured: {opacity: c.opacity}});
   }
 
   spacingFindings(snap, add);
+  iconFindings(snap, add, {iconTolerance});
   return {findings, measures};
 }
 

@@ -1,6 +1,6 @@
 // Stress findings: what breaks only after a variant (larger text, text spacing, longer text, more items) and
 // not with the page as it is. Pure: the runner sweeps each variant and hands the snapshots here.
-import {analyze, RULES, skillFor} from './analyze.js';
+import {analyze, selected, RULES, skillFor} from './analyze.js';
 import {mergeRepeated} from './merge.js';
 
 /**
@@ -92,9 +92,9 @@ export function stressFindings(baseline, runs, options = {}) {
   for (const s of baseline) for (const f of s.findings) { seen.add(key(s.state.id, s.width, f)); seenAnyPos.add(s.state.id + '|' + s.width + '|' + anyPos(f)); }
   const best = new Map();
   for (const {variant, snapshots} of runs) {
-    const fresh = snapshots.map((s) => ({...s, measures: [], findings: s.findings.filter((f) => !seen.has(key(s.state.id, s.width, f)) &&
+    const fresh = snapshots.map((s) => ({...s, measures: [], findings: s.findings.filter((f) => !f.ignore?.includes(variant.family) && !seen.has(key(s.state.id, s.width, f)) &&
       !(variant.family === 'more-items' && seenAnyPos.has(s.state.id + '|' + s.width + '|' + anyPos(f))))}));
-    const {findings} = analyze(fresh, {only: options.only, skip: [...(options.skip || []), 'sweep']});
+    const {findings} = analyze(fresh, {skip: ['sweep']});
     for (const f of findings) {
       const id = variant.family + '|' + f.rule + '|' + f.elements.map((e) => e.key).join('+');
       const prev = best.get(id);
@@ -109,7 +109,7 @@ export function stressFindings(baseline, runs, options = {}) {
     if (variant.family === 'combined-stress' && single.has(f.rule + '|' + f.elements.map((e) => e.key).join('+'))) continue;
     const fam = FAMILIES[variant.family];
     const amount = variant.family === 'longer-text' && growth ? growth : variant.amount;
-    out.push({...f, id: f.id + variant.id.replace(/\W/g, ''), rule: variant.family, underlying: f.rule, pack: 'stress',
+    out.push({...f, id: f.id + variant.id.replace(/\W/g, ''), rule: variant.family, underlying: f.rule, pack: 'stress', confidence: RULES[variant.family].confidence,
       // A label that was whole and is now clamped or ellipsized is the problem, even though an ellipsis on its
       // own is only a note.
       severity: variant.grade === 'info' ? 'info' : 'warning',
@@ -121,5 +121,5 @@ export function stressFindings(baseline, runs, options = {}) {
       skill: skillFor(variant.family), guide: f.guide.replace(/[^/]+\.md$/, variant.family + '.md'),
       suppress: `data-rl-ignore="${variant.family}"`});
   }
-  return mergeRepeated(out, allWidths);
+  return mergeRepeated(out.filter((f) => selected(f, options)), allWidths);
 }

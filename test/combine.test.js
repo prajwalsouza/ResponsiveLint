@@ -1,6 +1,7 @@
 // --combine: one change at a time (default), every pair, every combination, and smart sampling.
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
+import {replay} from '../src/cli/replay.js';
 import {check} from '../src/cli/run.js';
 import {serveFolder} from '../src/cli/server.js';
 import {allPoints, onePoints, pairwise, dominates, believability, smartSample, keyOf} from '../src/core/combine.js';
@@ -80,6 +81,11 @@ test('the planted label: one finds nothing, smart finds 150% text + pseudo-text 
   assert.ok(smart.stress.renders <= one.stress.renders, `${smart.stress.renders} renders, one took ${one.stress.renders}`);
   assert.deepEqual(f.replay.variant.parts.map((p) => p.id), ['text-150', 'pseudo'], 'replay repeats both changes');
   assert.equal(f.replay.variant.textSize, 150);
+  const session = await replay({...smart, findings: [f]}, {headless: true});
+  try {
+    assert.ok(await session.page.locator('#plant').evaluate((el) => el.scrollWidth > el.clientWidth),
+      'the label only clips when replay applies both changes');
+  } finally { await session.close(); }
 });
 
 test('pairs reports the planted label as a combination', async () => {

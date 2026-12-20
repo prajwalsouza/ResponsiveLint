@@ -9,7 +9,7 @@
 // Modes: one (each change on its own, today's default), pairs (every pair of levels together at least once),
 // all (every combination) and smart (a budget, spent where new problems or milder triggers are likely).
 
-// How much a milder trigger is worth next to a new problem (tuned on the Rhypple Launcher's 2,420 renders).
+// How much a milder trigger is worth next to a new problem.
 const REFINE = 0.3;
 export const COMBINE_MODES = ['one', 'pairs', 'all', 'smart'];
 

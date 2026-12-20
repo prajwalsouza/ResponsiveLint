@@ -13,11 +13,14 @@ export function mergeRepeated(findings, allWidths) {
   const out = [];
   for (const list of groups.values()) {
     if (list.length === 1 || !list.every((f) => f.elements.some((e) => /nth-child/.test(e.key)))) { out.push(...list); continue; }
+    list.sort((a, b) => rank[a.severity] - rank[b.severity] ||
+      (a.rule === 'low-contrast' ? a.measured.ratio - b.measured.ratio : 0));
     const first = list[0];
     const union = (get) => [...new Set(list.flatMap(get))];
     const widths = union((f) => f.widths).sort((a, b) => a - b);
     out.push({...first, widths, bands: first.axis === 'font' ? first.bands : bands(widths, allWidths),
       ...(first.fontScales ? {fontScales: union((f) => f.fontScales).sort((a, b) => a - b), themes: union((f) => f.themes)} : {}),
+      ...(first.sizes ? {sizes: union((f) => f.sizes), themes: union((f) => f.themes)} : {}),
       states: union((f) => f.states),
       severity: list.map((f) => f.severity).sort((a, b) => rank[a] - rank[b])[0],
       instances: list.flatMap((f) => f.instances).slice(0, 50),
@@ -25,3 +28,4 @@ export function mergeRepeated(findings, allWidths) {
   }
   return out;
 }
+

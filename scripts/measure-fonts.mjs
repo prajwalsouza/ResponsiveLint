@@ -31,7 +31,7 @@ const out = await p.evaluate(async () => {
     'c e s from Helvetica': flagged(mix(['c', 'e', 's'], fonts.Helvetica)),
     'c e s from Poppins 600': flagged(mix(['c', 'e', 's'], '600 275px Poppins')),
   };
-  // TraceCite's sidebar icons on the same measures, for comparison.
+  // The page's sidebar icons on the same measures, for comparison.
   const icons = [...document.querySelectorAll('#sidebar svg')].map((svg) => ({name: 'icon', m: RLIcons.measureIcon(svg)})).filter((x) => x.m);
   res.icons = summary(icons);
   return res;
@@ -41,7 +41,7 @@ console.log('\nSpread across letters (robust, 0 = identical; lower is more consi
 console.log('font'.padEnd(14), 'case ', 'stroke  evenness  ink    holes  size  | median stroke');
 for (const [f, v] of Object.entries(out.fonts)) for (const c of ['lower', 'upper'])
   console.log(f.padEnd(14), c.padEnd(5), String(v[c].stroke.spread).padEnd(7), String(v[c].evenness.spread).padEnd(9), String(v[c].ink.spread).padEnd(6), String(v[c].holes.spread).padEnd(6), String(v[c].size.spread).padEnd(5), '|', v[c].stroke.median);
-console.log('TraceCite icons', ' '.repeat(4), String(out.icons.stroke.spread).padEnd(7), String(out.icons.evenness.spread).padEnd(9), String(out.icons.ink.spread).padEnd(6), String(out.icons.holes.spread).padEnd(6), String(out.icons.size.spread).padEnd(5), '|', out.icons.stroke.median);
+console.log('Sidebar icons', ' '.repeat(4), String(out.icons.stroke.spread).padEnd(7), String(out.icons.evenness.spread).padEnd(9), String(out.icons.ink.spread).padEnd(6), String(out.icons.holes.spread).padEnd(6), String(out.icons.size.spread).padEnd(5), '|', out.icons.stroke.median);
 console.log('\nOdd letters found (* = swapped in)');
 for (const [k, v] of Object.entries(out.mixed)) console.log(k.padEnd(24), v.join(' ') || '(none)');
 await b.close();

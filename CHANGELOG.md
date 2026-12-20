@@ -1,11 +1,24 @@
 # Changelog
 
+## 0.3.1
+
+iOS checks skip ambiguous taps and keep device and simulated captures separate. Reports use the lowest contrast reading, flag broken snapshot files and respect ignore markers and stress filters. Invalid command options now stop with a short message.
+
 ## 0.3.0
+
+ResponsiveLint now catches likely layout mistakes on Android and iPhone as well as websites. Check different screen sizes and larger text, then review the affected element, the size, a screenshot when available and what to try.
 
 ### Added
 
-- Padding, alignment and spacing rules (pack `spacing`): `text-past-padding`, `off-center-text`, `near-miss-alignment`, `uneven-spacing` and `proximity`. They measure the page against its own structure (the padding its CSS gives, the edge its siblings share, the gap its items keep) and report what breaks with the width or a stress change; what the page has at every width is its design and is not reported. Snapshots gain `boxes`; the Compose reader writes them too. Fix skill `responsivelint-fix-spacing`.
-
+- [iPhone and iPad setup](https://github.com/prajwalsouza/ResponsiveLint/blob/main/ios/README.md) for SwiftUI and UIKit on iOS 17 or newer. A UI test on a phone or simulator saves measurements and screenshots. With the Debug helper it checks four phone and two tablet layouts alongside the current screen size. It tries the current text setting and accessibility XL. It can try taps to open menus. Use test data because it judges controls by their labels and identifiers.
+- `responsivelint ios <dir | result.xcresult>` reads those snapshots and suggests SwiftUI and UIKit fixes. The sample app in `ios/Fixture` needs a physical iPhone.
+- `icon-size-inconsistency`, on the web, Android and iOS: an icon whose visual size (the larger side of its drawn glyph, within 1 unit or 10 %), glyph box area or, on glyphs of 16 or more, stroke weight differs from the icons in its row, toolbar, group or repeated role. Icons in identical frames on one line are one toolbar across a spacer. On iOS the glyph box is the drawn ink, for images too, and looks through a tinted plate behind a glyph-only button. Snapshots gain `icons`.
+- `inconsistent-pair-gap` (iOS): pairs of one kind (icon → text, checkbox → text, avatar → text, text → chevron) must share one visible gap within 1 pt, on a screen and across screens.
+- `tap-padding-in-layout` (iOS): a hit area whose padding takes layout space, so the visible gap is the declared gap plus the padding.
+- In-app capture on a connected iPhone (`RL_CAPTURE`, `RL_HOST`, `RL_CONTENT_SIZE`, `ios/scripts/capture-app.sh`): the app captures itself, so no UI-test runner (and no extra app slot) is needed. It turns on the accessibility runtime so SwiftUI exposes its tree, clips each element to its scroll view's visible area, reads SwiftUI's accessibility identifiers (so `rl-ignore=` and `rl-never` work), never reports the host's size marker, and polls for the capture to finish. Text under a neighbouring control's larger hit area is no longer cut short where the hit area reaches it. Debug builds only: in Release, `ResponsiveLintHost` and `ResponsiveLintCapture` compile to inert stubs, and `ios/scripts/check-release.sh` checks freshly built object files for capture symbols.
+- iOS rules: `small-tap-target`, `under-safe-area`, `under-keyboard`, `icon-misaligned`, `off-scale-spacing` (`--spacing-scale`), `low-contrast`.
+- Fix skills `responsivelint-fix-icons`, `responsivelint-fix-touch`, `responsivelint-fix-insets`, `responsivelint-fix-contrast`.
+- Tile and card controls (more than two lines of ink, or a combined label over a tall frame) no longer count as drawing their label, so `squashed-text` and `broken-word` skip them. `text-overlap` skips an editable text view and the placeholder it announces.
 - Android, no-device mode. A Kotlin test library (`android/responsivelint-android`) renders real Jetpack Compose and View screens in Robolectric with native graphics. It sweeps widths, font scales, and light and dark themes, and writes one snapshot and screenshot per render. No emulator or device is needed.
 - `responsivelint android <snapshots-dir>` reports on those snapshots with the web's rules. Font scale is a second sweep axis for the self-comparison. Fixes are written for Compose. An ellipsis that appears only at larger font scales is a warning. The HTML report shows each finding outlined on its render.
 - `Modifier.responsiveLintIgnore(...)` silences rules in Compose.
@@ -22,14 +35,20 @@
 - Clipped-text suggestions quote what was measured ("the box is 26.5 dp tall and its text needs 97 dp"). broken-word quotes the real split ("Tod" / "ay") on the web and Android.
 - The highlight label stays inside the window and is placed where it covers the least page text.
 
-
+- Padding, alignment and spacing rules (pack `spacing`): `text-past-padding`, `off-center-text`, `near-miss-alignment`, `uneven-spacing` and `proximity`. They measure the page against its own structure (the padding its CSS gives, the edge its siblings share, the gap its items keep) and report what breaks with the width or a stress change; what the page has at every width is its design and is not reported. Snapshots gain `boxes`; the Compose reader writes them too. Fix skill `responsivelint-fix-spacing`.
 
 ### Fixed
+
+- A website folder check now reports when it cannot start its local server.
+- The sample iOS snapshots mark measured image shapes as `ink`. The icon guide distinguishes size, box area and stroke weight.
 
 - Text inside a closed `<details>` (other than its summary) is no longer measured. Chrome gives it line boxes but does not paint it, and the command line skipped the visibility check while revealing `content-visibility: auto` sections, so it was reported as overlapping the rows below it.
 
 ### Changed
 
+- The command loads Playwright only for web checks, so `responsivelint android` and `responsivelint ios` run without it.
+- A snapshot's clip can say `cut: true` when the adapter knows the text is cut but not by how much.
+- `capture-app.sh` and `run-fixture.sh` default to `~/Library/Caches/responsivelint-ios` and split their lists without globbing.
 - clipped-text measures the text itself, not `scrollWidth`, so an image that overflows a box, or text that only reaches into the padding, no longer counts. A scroll box with a scrollbar is no longer reported.
 - squashed-text needs the text's lines to be narrower than 45% of the window, so long words that each fill a wide line are not reported.
 - page-overflow names the text that spills past the edge when no box does.

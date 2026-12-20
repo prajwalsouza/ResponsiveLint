@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tricky but correct layouts</title>
-<!-- Every pattern here once produced a false positive on TraceCite (2026-11-27). None of them is a bug,
+<!-- These layouts are intentional,
      so ResponsiveLint must report nothing on this page. -->
 <style>
   body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #222; }
@@ -39,7 +39,7 @@
       <div style="height: 4000px" aria-hidden="true"></div>
       <section class="long"><p>Opening section with a paragraph long enough to wrap onto several lines at any width, so that its real height is much larger than the placeholder. It keeps going for a while to make sure of that, with more words and more words again.</p></section>
       <section class="long"><p>A second section. Its paragraph is also long enough to wrap onto several lines, and it sits right after the first one. If skipped sections were measured by their placeholders, this text would appear to overlap the text of the section above.</p></section>
-      <section class="long"><h3>References</h3><p>Berners-Lee, T. (1989). Information management: a proposal. CERN.</p></section>
+      <section class="long"><h3>References</h3><p>Field guide to moon gardens. Chapter three, planting by season.</p></section>
     </main>
   </div>
 </body>

@@ -1,9 +1,9 @@
 // Android no-device mode, the Node half. The Kotlin library (android/) renders the app's real layout on the
 // JVM and writes one snapshot per width, font scale and theme. This reads them, runs the same rules as the
 // web and sweeps along two axes: width (dp) and font scale.
-import {readdir, readFile} from 'node:fs/promises';
-import {join, relative, dirname} from 'node:path';
-import {pointFindings, SNAPSHOT_FORMAT} from '../core/rules.js';
+import {join} from 'node:path';
+import {readNative} from '../core/read-snapshots.js';
+import {pointFindings} from '../core/rules.js';
 import {analyze, bands, measuredSize} from '../core/analyze.js';
 import {mergeRepeated} from '../core/merge.js';
 import {stressFindings} from '../core/variants.js';
@@ -11,6 +11,11 @@ import {issueKey} from '../core/combine.js';
 
 /** What to try first in Compose and Views, in place of the CSS advice. Same rules, same order of causes. */
 export const ANDROID_RULES = {
+  'icon-size-inconsistency': {title: 'An icon does not match the size or weight of its group', tries: [
+    'The odd icon is sized on its own (Modifier.size, a different Icon size or a painter at its intrinsic size): give every Icon in the group the same Modifier.size(24.dp) (one icon size token).',
+    'The icon comes from another set or weight (Icons.Filled among Icons.Outlined, a vector with a thicker stroke): use the same icon set and weight for the whole group.',
+    'The vector drawable has its own viewport padding: normalise the artwork so its glyph fills the box like the others.',
+  ]},
   'text-overlap': {title: 'Text covers other text', tries: [
     'A child placed with Modifier.align, offset or absoluteOffset inside a Box sits on text that wraps at this size: put the two in a Row (the text with Modifier.weight(1f)) or a Column, so they take turns instead of stacking.',
     'A fixed height (Modifier.height, size) cannot grow when the text wraps or the font is larger: use heightIn(min = ...) or wrapContentHeight.',
@@ -59,21 +64,7 @@ export const ANDROID_RULES = {
 const scalesOf = (snaps) => [...new Set(snaps.map((s) => s.fontScale))].sort((a, b) => Math.abs(a - 1) - Math.abs(b - 1))[0];
 
 /** Read every snapshot under dir (one JSON file per render). */
-export async function readSnapshots(dir) {
-  const out = [];
-  async function walk(d) {
-    for (const e of await readdir(d, {withFileTypes: true})) {
-      const p = join(d, e.name);
-      if (e.isDirectory()) await walk(p);
-      else if (e.name.endsWith('.json') && !e.name.startsWith('._')) {
-        let s; try { s = JSON.parse(await readFile(p, 'utf8')); } catch { continue; }
-        if (s.format === SNAPSHOT_FORMAT) out.push({...s, file: relative(dir, p), dir: relative(dir, dirname(p))});
-      }
-    }
-  }
-  await walk(dir);
-  return out;
-}
+export const readSnapshots = (dir, reject) => readNative(dir, 'android', reject);
 
 const fsLabel = (f) => (Math.round(f * 100) / 100).toString();
 
@@ -220,3 +211,4 @@ export function androidPool(snaps, {warnings = false} = {}) {
   }));
   return {axes, pool, stateAxis: 1};
 }
+

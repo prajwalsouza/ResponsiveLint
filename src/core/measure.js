@@ -41,7 +41,7 @@ export function checkNow(options = {}) {
 
 function measureAll(options) {
   const snap = webSnapshot(options);
-  const {findings, measures} = pointFindings(snap, {confirm: confirmOverlaps, inside: (a, b) => a.el.contains(b.el) || b.el.contains(a.el)});
+  const {findings, measures} = pointFindings(snap, {iconTolerance: options.iconTolerance, confirm: confirmOverlaps, inside: (a, b) => a.el.contains(b.el) || b.el.contains(a.el)});
   // Lists and scroll edges (web only): rows that neither wrap nor scroll, fades, covered last items.
   try {
     const lists = listFindings(document);
@@ -273,7 +273,39 @@ export function webSnapshot(options = {}) {
       visible: !invisible, exempt, opacity: +op.toFixed(2), rect: box, ignore: ignoredRules(el)});
   }
 
-  return {format: SNAPSHOT_FORMAT, platform: 'web', width: viewport.width, height: viewport.height, texts, clips, controls, overflow, boxes: spacingBoxes(ctx, options)};
+  return {format: SNAPSHOT_FORMAT, platform: 'web', width: viewport.width, height: viewport.height, texts, clips, controls, overflow, boxes: spacingBoxes(ctx, options), icons: webIcons(ctx, options)};
+}
+
+/**
+ * Icons, for icon-size-inconsistency: inline SVGs, small images and icon-font glyphs (one private-use character).
+ * The glyph box is the drawn box; the weight is the SVG stroke width as drawn, when the icon is stroked.
+ */
+export function webIcons(ctx, options = {}) {
+  const out = [];
+  const pua = /^[\uE000-\uF8FF]$|^[\u{F0000}-\u{FFFFD}]$/u;
+  for (const el of document.body.querySelectorAll('svg, img, i, span')) {
+    if (out.length >= 400) break;
+    if (el.closest('[data-rl-overlay]') || (el.tagName.toLowerCase() === 'svg' && el.parentElement?.closest('svg'))) continue;
+    const tag = el.tagName.toLowerCase();
+    if ((tag === 'i' || tag === 'span') && !(el.childElementCount === 0 && pua.test((el.textContent || '').trim()))) continue;
+    if (ctx.hidden(el) || ctx.effectiveOpacity(el) < 0.05 || !shown(el, options.revealSkipped)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4 || r.width > 64 || r.height > 64) continue;
+    const box = {left: r.left + scrollX, top: r.top + scrollY, right: r.right + scrollX, bottom: r.bottom + scrollY};
+    let stroke = null, name = null;
+    if (tag === 'svg') {
+      const shape = el.querySelector('path,circle,rect,line,polyline,polygon,ellipse');
+      const cs = shape && getComputedStyle(shape);
+      const vb = el.viewBox?.baseVal;
+      if (cs && cs.stroke && cs.stroke !== 'none' && parseFloat(cs.strokeWidth) > 0) stroke = parseFloat(cs.strokeWidth) * (vb && vb.width ? r.width / vb.width : 1);
+      name = el.querySelector('use')?.getAttribute('href') || null;
+    } else if (tag === 'img') name = (el.getAttribute('src') || '').split('/').pop().split('?')[0] || null;
+    else name = 'glyph-' + (el.textContent || '').trim().codePointAt(0).toString(16);
+    const host = el.closest('button,a,[role=button]');
+    out.push({key: elementKey(el), text: label(host || el, '').slice(0, 40) || el.getAttribute('aria-label') || el.getAttribute('alt') || '',
+      rect: box, ...(stroke ? {stroke: Math.round(stroke * 100) / 100} : {}), ...(name ? {name} : {}), ignore: ignoredRules(el)});
+  }
+  return out;
 }
 
 let probeWidth = null;

@@ -4,6 +4,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -59,9 +60,9 @@ internal class ComposeReader(private val snap: Snapshot, private val root: ViewR
         val z = order++
 
         // Content past the right edge of the window, not inside a horizontal scroller: report the outermost.
-        if (visible && !sx && full.right > snap.windowWidth + 1 && full.width > 0 && snap.culprits.none { within.contains(it.key) }) {
+        if (visible && !sx && "all" !in ig && "page-overflow" !in ig && full.right > snap.windowWidth + 1 && full.width > 0 && snap.culprits.none { within.contains(it.key) }) {
             snap.contentWidth = max(snap.contentWidth, full.right)
-            snap.culprits += Culprit(key, label(n).ifEmpty { "node" }, full.right)
+            snap.culprits += Culprit(key, label(n).ifEmpty { "node" }, full.right, ig)
         }
 
         val texts = c.getOrNull(SemanticsProperties.Text)
@@ -87,13 +88,18 @@ internal class ComposeReader(private val snap: Snapshot, private val root: ViewR
                     (0 until l.lineCount).map { i -> all.substring(l.getLineStart(i), l.getLineEnd(i)).trim() }
                 }
                 if (rects.isNotEmpty()) snap.texts += TextRecord(key, text, rects, within, z, roleOf(n), ig, pinned = !(sx || sy), lineTexts = lineTexts)
-                clip(n, key, text, box, full, layout, sx, sy)
+                clip(n, key, text, box, full, layout, sx, sy, ig)
             }
+        }
+
+        // Icons (Icon and Image with a content description carry Role.Image), for icon-size-inconsistency.
+        if (visible && c.getOrNull(SemanticsProperties.Role) == Role.Image && full.width in 4f..64f && full.height in 4f..64f) {
+            snap.icons += IconRecord(key, label(n), full, ig)
         }
 
         val clickable = c.getOrNull(SemanticsActions.OnClick) != null && c.getOrNull(SemanticsProperties.Disabled) == null
         if (visible && clickable && box.width >= 4 && box.height >= 4) {
-            snap.controls += ControlRecord(key, label(n), roleOf(n), box, visible = true, opacity = 1f)
+            snap.controls += ControlRecord(key, label(n), roleOf(n), box, visible = true, opacity = 1f, ignore = ig)
         }
 
         val kids = n.children
@@ -109,7 +115,7 @@ internal class ComposeReader(private val snap: Snapshot, private val root: ViewR
      * Text that does not fit: the layout overflowed its box (Clip), was ellipsized, or an ancestor's clip cuts
      * the laid-out box where no scroller explains it.
      */
-    private fun clip(n: SemanticsNode, key: String, text: String, box: Box, full: Box, layout: TextLayoutResult?, sx: Boolean, sy: Boolean) {
+    private fun clip(n: SemanticsNode, key: String, text: String, box: Box, full: Box, layout: TextLayoutResult?, sx: Boolean, sy: Boolean, ignore: List<String>) {
         var contentW = full.width; var contentH = full.height
         var cx = false; var cy = false; var ellipsis = false; var hidden = 0
         if (layout != null) {
@@ -144,7 +150,7 @@ internal class ComposeReader(private val snap: Snapshot, private val root: ViewR
         if (!ellipsis && !(cx && contentW > box.width + 2) && !(cy && contentH > box.height + 2)) return
         // How it is cut: an ellipsis, lines dropped by maxLines, or the box (its own size or an ancestor's clip).
         val kind = when { ellipsis -> "ellipsis"; hidden > 0 -> "maxLines"; else -> "hidden" }
-        snap.clips += ClipRecord(key, text.take(60), box, cx, cy, ellipsis, contentW, box.width, contentH, box.height, hidden, kind)
+        snap.clips += ClipRecord(key, text.take(60), box, cx, cy, ellipsis, contentW, box.width, contentH, box.height, hidden, kind, ignore)
     }
 
     private fun textLayout(n: SemanticsNode): TextLayoutResult? {
@@ -219,6 +225,10 @@ internal class ViewReader(private val snap: Snapshot) {
                     if (ellipsized) full.width + 3 else full.width, box.width, max(contentH, full.height), box.height, 0,
                     if (ellipsized) "ellipsis" else "hidden")
             }
+        }
+
+        if (v is android.widget.ImageView && a >= 0.05f && anyShown && full.width in 4f..64f && full.height in 4f..64f) {
+            snap.icons += IconRecord(key, label(v), full, emptyList())
         }
 
         if (v.isClickable && v.isEnabled && anyShown && box.width >= 4 && box.height >= 4) {
